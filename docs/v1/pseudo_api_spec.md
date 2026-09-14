@@ -93,7 +93,9 @@ Auth required.
 ### `GET /api/projects`
 List the authenticated user's projects.
 
-**Query params:** `?limit=20&offset=0`
+**Query params:** `?limit=20&offset=0&title=side`
+
+`title` is optional and performs a case-insensitive partial match on the project title.
 
 **Response `200`**
 ```json

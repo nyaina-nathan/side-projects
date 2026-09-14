@@ -1,0 +1,1128 @@
+openapi: 3.1.0
+info:
+  title: Side Projects App API
+  version: 1.0.0
+  description: |
+    API for the Side Projects App. Mirrors `docs/v1/pseudo_api_spec.md`.
+
+    All requests and responses are `application/json` unless stated otherwise.
+    All timestamps are ISO 8601 / `timestamptz`, and all identifiers are UUIDs.
+
+    Authentication uses a short-lived JWT **access token** sent as
+    `Authorization: Bearer <access_token>`. Refresh tokens are persisted in the
+    database (`refresh_tokens` table), returned alongside the access token on
+    signup/login, and rotated on every use via `POST /auth/refresh`.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+
+servers:
+  - url: /api
+    description: Relative to the application host.
+
+tags:
+  - name: Auth
+    description: Registration, login, token refresh, and the current user.
+  - name: Projects
+    description: CRUD for the authenticated user's projects.
+  - name: Sticky Notes
+    description: Freeform "note to future self" entries attached to a project.
+  - name: Summaries
+    description: AI-generated project summaries and their history.
+  - name: GitHub
+    description: GitHub App connection, install flow, and synced commit history.
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/signup:
+    post:
+      tags: [Auth]
+      operationId: signup
+      summary: Register a new user
+      description: Creates an account and returns the new user with an access token and a refresh token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '201':
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Log in with email and password
+      description: Returns the user with a fresh access token and refresh token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Exchange a refresh token for a new token pair
+      description: |
+        Validates the supplied refresh token against the `refresh_tokens` table.
+        The token must exist, have status `active`, and not be past `validity_end`.
+        Tokens are rotated on use: the old row is marked `revoked` and a new row
+        is issued.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New access and refresh tokens issued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Get the authenticated user
+      responses:
+        '200':
+          description: The authenticated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects:
+    get:
+      tags: [Projects]
+      operationId: listProjects
+      summary: List the authenticated user's projects
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/SearchTitle'
+      responses:
+        '200':
+          description: A paginated list of projects.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [Projects]
+      operationId: createProject
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Project created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectBase'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{id}:
+    get:
+      tags: [Projects]
+      operationId: getProject
+      summary: Get a project with its connection status and latest summary
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: The project, including its GitHub connection and latest summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [Projects]
+      operationId: updateProject
+      summary: Update a project
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: The updated project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectBase'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Projects]
+      operationId: deleteProject
+      summary: Delete a project
+      description: Cascades to sticky notes, summaries, the GitHub connection, and synced commits.
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204':
+          description: Project deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{project_id}/sticky-notes:
+    get:
+      tags: [Sticky Notes]
+      operationId: listStickyNotes
+      summary: List a project's sticky notes
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '200':
+          description: The project's sticky notes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StickyNoteList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [Sticky Notes]
+      operationId: createStickyNote
+      summary: Create a sticky note
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStickyNoteRequest'
+      responses:
+        '201':
+          description: Sticky note created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StickyNote'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /sticky-notes/{id}:
+    patch:
+      tags: [Sticky Notes]
+      operationId: updateStickyNote
+      summary: Update a sticky note
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStickyNoteRequest'
+      responses:
+        '200':
+          description: The updated sticky note.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StickyNote'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Sticky Notes]
+      operationId: deleteStickyNote
+      summary: Delete a sticky note
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204':
+          description: Sticky note deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{project_id}/summaries:
+    get:
+      tags: [Summaries]
+      operationId: listSummaries
+      summary: List a project's summary history
+      description: Paginated history, newest first.
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+        - $ref: '#/components/parameters/LimitSummaries'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: The project's summaries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{project_id}/summaries/latest:
+    get:
+      tags: [Summaries]
+      operationId: getLatestSummary
+      summary: Get the latest summary
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '200':
+          description: The latest summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '204':
+          description: No summary has been generated yet.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{project_id}/summaries/regenerate:
+    post:
+      tags: [Summaries]
+      operationId: regenerateSummary
+      summary: Regenerate a project's summary
+      description: |
+        Pulls new commits since `last_synced_sha` and, if anything changed (new
+        commits or a new/edited sticky note since the last summary), generates
+        and inserts a new summary row. If nothing changed, returns the existing
+        latest summary with `regenerated: false`.
+
+        Subject to a daily rate limit on manual triggers.
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '200':
+          description: A summary was generated, or the cached latest summary was returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegenerateResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{project_id}/github-connection:
+    get:
+      tags: [GitHub]
+      operationId: getGithubConnection
+      summary: Get a project's GitHub connection status
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '200':
+          description: 'The connection status, or `{ "connected": false }` when not connected.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GithubConnectionStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [GitHub]
+      operationId: deleteGithubConnection
+      summary: Disconnect a project's GitHub connection
+      description: Removes the local connection row so the project stops syncing. Does not uninstall the GitHub App.
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '204':
+          description: Connection removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{project_id}/github-connection/install-url:
+    post:
+      tags: [GitHub]
+      operationId: createGithubInstallUrl
+      summary: Generate the GitHub App install URL
+      description: Encodes `project_id` and `user_id` into a signed `state` param so the callback can associate the installation with the right project.
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '200':
+          description: The install URL to redirect the user to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstallUrlResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /github/callback:
+    get:
+      tags: [GitHub]
+      operationId: githubCallback
+      summary: GitHub App install callback
+      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, associates the installation with the project, and redirects back to the app.
+      security: []
+      parameters:
+        - name: installation_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: setup_action
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect back to the project page (`?github=connected` on success, `?github=error` on failure).
+          headers:
+            Location:
+              description: Frontend redirect target.
+              schema:
+                type: string
+                format: uri
+
+  /projects/{project_id}/github-connection/sync:
+    post:
+      tags: [GitHub]
+      operationId: syncGithubConnection
+      summary: Sync new commits for a project
+      description: Mints a fresh installation token, checks for new commits since `last_synced_sha`, and upserts them into the `commits` table. Does not generate a summary by itself.
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '200':
+          description: Sync result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{project_id}/github-connection/commits:
+    get:
+      tags: [GitHub]
+      operationId: listCommits
+      summary: List a project's synced commits
+      description: Reads commits already persisted for the project (populated by `.../sync`), newest first.
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The project's commits.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommitList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived JWT access token.
+
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      description: Resource UUID.
+      schema:
+        type: string
+        format: uuid
+    PathProjectId:
+      name: project_id
+      in: path
+      required: true
+      description: Project UUID.
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of items to return.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    LimitSummaries:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of summaries to return.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: Number of items to skip.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    SearchTitle:
+      name: title
+      in: query
+      required: false
+      description: Case-insensitive partial match on the project title.
+      schema:
+        type: string
+        example: side
+
+  responses:
+    Unauthorized:
+      description: Missing, invalid, or expired access token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Unauthorized
+              status: 401
+              message: Missing or invalid access token
+              origin: auth
+    Forbidden:
+      description: Authenticated but not authorized for this resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Forbidden
+              status: 403
+              message: You are not authorized to access this resource
+              origin: auth
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Not Found
+              status: 404
+              message: Resource not found
+              origin: projects
+    Conflict:
+      description: The request conflicts with the current state of the resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Conflict
+              status: 409
+              message: Resource already exists or a required connection is missing
+              origin: server
+    UnprocessableEntity:
+      description: Validation error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Unprocessable Entity
+              status: 422
+              message: Validation failed
+              origin: auth
+    TooManyRequests:
+      description: Rate limited.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Too Many Requests
+              status: 429
+              message: Daily manual-trigger limit reached
+              origin: summaries
+    InternalServerError:
+      description: Unexpected server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Internal Server Error
+              status: 500
+              message: Something went wrong
+              origin: server
+
+  schemas:
+    User:
+      type: object
+      required: [id, email, full_name, username, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        full_name:
+          type: [string, 'null']
+        username:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+
+    UserProfile:
+      type: object
+      required: [id, email, full_name, username]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        full_name:
+          type: [string, 'null']
+        username:
+          type: [string, 'null']
+
+    TokenPair:
+      type: object
+      required: [access_token, refresh_token]
+      properties:
+        access_token:
+          type: string
+          description: Short-lived JWT access token.
+          example: jwt-access-token
+        refresh_token:
+          type: string
+          description: Opaque refresh token, persisted and rotated on use.
+          example: opaque-refresh-token
+
+    AuthResponse:
+      allOf:
+        - type: object
+          required: [user]
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+        - $ref: '#/components/schemas/TokenPair'
+
+    SignupRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+        full_name:
+          type: string
+        username:
+          type: string
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+          example: opaque-refresh-token
+
+    ProjectBase:
+      type: object
+      required: [id, title, description, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectBase'
+        - type: object
+          required: [has_github_connection]
+          properties:
+            has_github_connection:
+              type: boolean
+
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProjectBase'
+        - type: object
+          required: [github_connection, latest_summary]
+          properties:
+            github_connection:
+              oneOf:
+                - $ref: '#/components/schemas/GithubConnectionSummary'
+                - type: 'null'
+            latest_summary:
+              oneOf:
+                - $ref: '#/components/schemas/Summary'
+                - type: 'null'
+
+    CreateProjectRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    UpdateProjectRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    ProjectList:
+      type: object
+      required: [projects, total]
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        total:
+          type: integer
+          minimum: 0
+
+    GithubConnectionStatusValue:
+      type: string
+      enum: [active, revoked, error]
+
+    GithubConnectionSummary:
+      type: object
+      required: [connected, repo_owner, repo_name, status, last_synced_at]
+      properties:
+        connected:
+          type: boolean
+          enum: [true]
+        repo_owner:
+          type: string
+        repo_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/GithubConnectionStatusValue'
+        last_synced_at:
+          type: [string, 'null']
+          format: date-time
+
+    GithubConnectionConnected:
+      type: object
+      required: [connected, repo_owner, repo_name, default_branch, status, connected_at]
+      properties:
+        connected:
+          type: boolean
+          enum: [true]
+        repo_owner:
+          type: string
+        repo_name:
+          type: string
+        default_branch:
+          type: string
+          example: main
+        status:
+          $ref: '#/components/schemas/GithubConnectionStatusValue'
+        last_synced_sha:
+          type: [string, 'null']
+        last_synced_at:
+          type: [string, 'null']
+          format: date-time
+        connected_at:
+          type: string
+          format: date-time
+
+    GithubConnectionDisconnected:
+      type: object
+      additionalProperties: false
+      required: [connected]
+      properties:
+        connected:
+          type: boolean
+          enum: [false]
+
+    GithubConnectionStatus:
+      oneOf:
+        - $ref: '#/components/schemas/GithubConnectionConnected'
+        - $ref: '#/components/schemas/GithubConnectionDisconnected'
+
+    StickyNote:
+      type: object
+      required: [id, content, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateStickyNoteRequest:
+      type: object
+      additionalProperties: false
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+
+    UpdateStickyNoteRequest:
+      type: object
+      additionalProperties: false
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+
+    StickyNoteList:
+      type: object
+      required: [sticky_notes]
+      properties:
+        sticky_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/StickyNote'
+
+    Summary:
+      type: object
+      required: [id, content, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    SummaryList:
+      type: object
+      required: [summaries, total]
+      properties:
+        summaries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Summary'
+        total:
+          type: integer
+          minimum: 0
+
+    RegenerateResult:
+      type: object
+      required: [regenerated, summary]
+      properties:
+        regenerated:
+          type: boolean
+          description: "'true' when a new summary was generated, 'false' when the cached latest was returned."
+        summary:
+          $ref: '#/components/schemas/Summary'
+
+    InstallUrlResponse:
+      type: object
+      required: [install_url]
+      properties:
+        install_url:
+          type: string
+          format: uri
+          example: https://github.com/apps/your-app/installations/new?state=signed-state-token
+
+    SyncResult:
+      type: object
+      required: [new_commits, last_synced_sha, last_synced_at]
+      properties:
+        new_commits:
+          type: integer
+          minimum: 0
+        last_synced_sha:
+          type: string
+        last_synced_at:
+          type: string
+          format: date-time
+
+    Commit:
+      type: object
+      required: [id, sha, message, author_name, author_username, authored_at, url, additions, deletions, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sha:
+          type: string
+          minLength: 40
+          maxLength: 40
+        message:
+          type: string
+        author_name:
+          type: [string, 'null']
+        author_username:
+          type: [string, 'null']
+        authored_at:
+          type: string
+          format: date-time
+        url:
+          type: string
+          format: uri
+        additions:
+          type: [integer, 'null']
+        deletions:
+          type: [integer, 'null']
+        created_at:
+          type: string
+          format: date-time
+
+    CommitList:
+      type: object
+      required: [commits]
+      properties:
+        commits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Commit'
+
+    Error:
+      type: object
+      required: [title, status, message, origin]
+      properties:
+        title:
+          type: string
+          description: Short, human-readable headline for the error.
+        status:
+          type: integer
+          description: HTTP status code, mirrors the response status.
+        message:
+          type: string
+          description: Specific, client-safe description of what went wrong.
+        origin:
+          type: string
+          description: Internal source of the error (e.g. `auth`, `projects`, `server`).
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/Error'

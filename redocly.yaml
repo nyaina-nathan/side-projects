@@ -1,0 +1,8 @@
+extends:
+  - recommended
+
+rules:
+  # `/github/callback` is a browser redirect invoked by GitHub; it intentionally
+  # returns only a 302 and never a JSON 2xx/4xx response.
+  operation-2xx-response: off
+  operation-4xx-response: off
