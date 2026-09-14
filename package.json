@@ -10,7 +10,8 @@
     "lint:api": "redocly lint docs/v1/openapi.yaml",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.mts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@redocly/cli": "^2.53.0",
     "@tailwindcss/postcss": "^4",
+    "@testcontainers/postgresql": "^12.1.0",
     "@types/node": "^26.5.1",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
@@ -36,6 +38,7 @@
     "eslint-config-next": "16.3.5",
     "prisma": "^7.10.0",
     "tailwindcss": "^4",
+    "testcontainers": "^12.1.0",
     "typescript": "^5",
     "vitest": "^5.0.0"
   }
