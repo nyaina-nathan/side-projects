@@ -354,8 +354,24 @@ Disconnects. Does not uninstall the GitHub App on GitHub's side (the user does t
 All error responses follow the same envelope:
 
 ```json
-{ "error": { "code": "not_found", "message": "Project not found" } }
+{
+  "error": {
+    "title": "Not Found",
+    "status": 404,
+    "message": "Project not found",
+    "origin": "projects"
+  }
+}
 ```
+
+| Field | Meaning |
+|---|---|
+| `title` | Short, human-readable headline for the error. |
+| `status` | HTTP status code. Mirrors the response status. |
+| `message` | Specific, client-safe description of what went wrong. |
+| `origin` | Internal source of the error (e.g. `auth`, `projects`, `server`) for debugging. |
+
+Errors thrown as an `AppError` are serialized by the shared route-handler wrapper in `lib/handler.ts`. Unknown/unexpected errors are logged server-side and returned as a generic `500` (`origin: "server"`) without leaking internal details.
 
 | Status | Meaning |
 |---|---|
