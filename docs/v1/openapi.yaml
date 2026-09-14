@@ -141,6 +141,12 @@ paths:
       tags: [Projects]
       operationId: listProjects
       summary: List the authenticated user's projects
+      description: |
+        Returns the authenticated user's projects. `limit` and `offset` default
+        to `20` and `0`; invalid values fall back to those defaults. `title`
+        performs a case-insensitive partial match. Newest first.
+      security:
+        - apiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Offset'
@@ -160,6 +166,8 @@ paths:
       tags: [Projects]
       operationId: createProject
       summary: Create a project
+      security:
+        - apiKeyAuth: []
       requestBody:
         required: true
         content:
@@ -175,6 +183,8 @@ paths:
                 $ref: '#/components/schemas/ProjectBase'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         '500':

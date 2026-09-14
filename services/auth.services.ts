@@ -6,7 +6,6 @@ import {
   REFRESH_ROTATION_THRESHOLD_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
   signAccessToken,
-  verifyAccessToken,
   verifyPassword,
 } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
@@ -186,16 +185,8 @@ export async function refresh(refreshToken: string): Promise<RefreshResult> {
   return { access_token, refresh_token };
 }
 
-export async function getCurrentUser(
-  accessToken: string,
-): Promise<UserProfile> {
-  const payload = await verifyAccessToken(accessToken);
-
-  if (!payload) {
-    throw invalidAccessToken();
-  }
-
-  const user = await prisma.users.findUnique({ where: { id: payload.sub } });
+export async function getUserProfile(userId: string): Promise<UserProfile> {
+  const user = await prisma.users.findUnique({ where: { id: userId } });
 
   if (!user) {
     throw invalidAccessToken();

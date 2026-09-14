@@ -93,11 +93,11 @@ Auth required — reads the `access_token` cookie, verifies it, and returns the 
 ## 2. Projects
 
 ### `GET /api/projects`
-List the authenticated user's projects.
+Auth required — reads the `access_token` cookie. Lists the authenticated user's projects, newest first (`created_at` desc).
 
 **Query params:** `?limit=20&offset=0&title=side`
 
-`title` is optional and performs a case-insensitive partial match on the project title.
+`limit` and `offset` default to `20` and `0`; invalid values fall back to those defaults. `title` is optional and performs a case-insensitive partial match on the project title.
 
 **Response `200`**
 ```json
@@ -119,11 +119,14 @@ List the authenticated user's projects.
 ---
 
 ### `POST /api/projects`
+Auth required — reads the `access_token` cookie.
 
 **Request**
 ```json
 { "title": "My side project", "description": "optional" }
 ```
+
+`title` is trimmed before use. If the user already has a project with the same title (case-insensitive exact match), the request fails with `409`.
 
 **Response `201`** — single project object (same shape as above, minus `has_github_connection`).
 
