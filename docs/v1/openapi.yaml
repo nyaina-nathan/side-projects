@@ -119,6 +119,11 @@ paths:
       tags: [Auth]
       operationId: getCurrentUser
       summary: Get the authenticated user
+      description: |
+        Reads the access token from the `access_token` cookie, verifies it, and
+        returns the user identified by the token's `sub` claim.
+      security:
+        - apiKeyAuth: []
       responses:
         '200':
           description: The authenticated user.
@@ -588,6 +593,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Short-lived JWT access token.
+    apiKeyAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: Short-lived JWT access token, stored as an `httpOnly` cookie.
 
   parameters:
     PathId:

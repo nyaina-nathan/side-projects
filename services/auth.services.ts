@@ -6,6 +6,7 @@ import {
   REFRESH_ROTATION_THRESHOLD_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
   signAccessToken,
+  verifyAccessToken,
   verifyPassword,
 } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
@@ -17,6 +18,7 @@ import type {
   SignupInput,
   TokenPair,
   User,
+  UserProfile,
 } from "@/types/auth.types";
 
 type AuthUser = {
@@ -34,6 +36,15 @@ function toUser(user: AuthUser): User {
     full_name: user.full_name,
     username: user.username,
     created_at: user.created_at.toISOString(),
+  };
+}
+
+function toUserProfile(user: AuthUser): UserProfile {
+  return {
+    id: user.id,
+    email: user.email,
+    full_name: user.full_name,
+    username: user.username,
   };
 }
 
@@ -70,6 +81,15 @@ function invalidRefreshToken(): AppError {
     "Unauthorized",
     401,
     "Missing or invalid refresh token",
+    "auth",
+  );
+}
+
+function invalidAccessToken(): AppError {
+  return new AppError(
+    "Unauthorized",
+    401,
+    "Missing or invalid access token",
     "auth",
   );
 }
@@ -164,4 +184,22 @@ export async function refresh(refreshToken: string): Promise<RefreshResult> {
   const refresh_token = await issueRefreshToken(user.id);
 
   return { access_token, refresh_token };
+}
+
+export async function getCurrentUser(
+  accessToken: string,
+): Promise<UserProfile> {
+  const payload = await verifyAccessToken(accessToken);
+
+  if (!payload) {
+    throw invalidAccessToken();
+  }
+
+  const user = await prisma.users.findUnique({ where: { id: payload.sub } });
+
+  if (!user) {
+    throw invalidAccessToken();
+  }
+
+  return toUserProfile(user);
 }

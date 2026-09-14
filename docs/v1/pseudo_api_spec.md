@@ -81,7 +81,7 @@ Refresh tokens are persisted in the `refresh_tokens` table. A request is valid o
 ---
 
 ### `GET /api/auth/me`
-Auth required.
+Auth required — reads the `access_token` cookie, verifies it, and returns the user identified by its `sub` claim.
 
 **Response `200`**
 ```json

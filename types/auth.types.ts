@@ -18,6 +18,8 @@ export type User = {
   created_at: string;
 };
 
+export type UserProfile = Omit<User, "created_at">;
+
 export type TokenPair = {
   access_token: string;
   refresh_token: string;

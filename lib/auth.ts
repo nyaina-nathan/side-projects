@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { compare, hash } from "bcryptjs";
-import { SignJWT } from "jose";
+import { jwtVerify, SignJWT } from "jose";
 import type { AccessTokenPayload } from "@/types/auth.types";
 
 const PASSWORD_SALT_ROUNDS = 12;
@@ -44,4 +44,20 @@ export function signAccessToken(payload: AccessTokenPayload): Promise<string> {
 
 export function generateRefreshToken(): string {
   return randomBytes(48).toString("base64url");
+}
+
+export async function verifyAccessToken(
+  token: string,
+): Promise<AccessTokenPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, secret);
+
+    if (typeof payload.sub !== "string" || typeof payload.email !== "string") {
+      return null;
+    }
+
+    return { sub: payload.sub, email: payload.email };
+  } catch {
+    return null;
+  }
 }

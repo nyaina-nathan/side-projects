@@ -112,3 +112,18 @@ export function validateRefreshToken(value: unknown): string {
 
   return result.data;
 }
+
+export function validateAccessToken(value: unknown): string {
+  const result = z.string().min(1).safeParse(value);
+
+  if (!result.success) {
+    throw new AppError(
+      "Unauthorized",
+      401,
+      "Missing or invalid access token",
+      "auth",
+    );
+  }
+
+  return result.data;
+}
