@@ -1,0 +1,414 @@
+import { Prisma } from "@/prisma/generated/client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AppError } from "@/lib/errors";
+
+const prismaMock = vi.hoisted(() => ({
+  users: {
+    create: vi.fn(),
+    findUnique: vi.fn(),
+  },
+  refresh_tokens: {
+    create: vi.fn(),
+    findUnique: vi.fn(),
+    updateMany: vi.fn(),
+  },
+}));
+
+const authMock = vi.hoisted(() => ({
+  DUMMY_PASSWORD_HASH: "$2b$12$dummyhashvalueforlogin",
+  REFRESH_TOKEN_TTL_SECONDS: 60 * 60 * 24 * 30,
+  REFRESH_ROTATION_THRESHOLD_SECONDS: 60 * 60 * 24,
+  hashPassword: vi.fn(),
+  verifyPassword: vi.fn(),
+  signAccessToken: vi.fn(),
+  generateRefreshToken: vi.fn(),
+}));
+
+vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
+vi.mock("@/lib/auth", () => authMock);
+
+import {
+  getUserProfile,
+  login,
+  refresh,
+  signup,
+} from "@/services/auth.services";
+import {
+  validateLogin,
+  validateRefreshToken,
+  validateSignup,
+} from "@/validators/auth.validators";
+
+const baseUser = {
+  id: "user-1",
+  email: "dev@example.com",
+  full_name: "Ada Dev",
+  username: "adadev",
+  password_hash: "hashed-password",
+  created_at: new Date("2026-01-01T00:00:00.000Z"),
+  updated_at: new Date("2026-01-01T00:00:00.000Z"),
+};
+
+const signupInput = {
+  email: "dev@example.com",
+  password: "password123",
+  full_name: "Ada Dev",
+  username: "adadev",
+};
+
+function createKnownError(code: string) {
+  return new Prisma.PrismaClientKnownRequestError("boom", {
+    code,
+    clientVersion: "test",
+  });
+}
+
+function storedToken(
+  overrides: Partial<{
+    id: string;
+    id_user: string;
+    value: string;
+    status: string;
+    validity_end: Date;
+  }> = {},
+) {
+  return {
+    id: "token-1",
+    id_user: baseUser.id,
+    value: "refresh-token",
+    status: "active",
+    validity_end: new Date(Date.now() + 2_592_000_000),
+    ...overrides,
+  };
+}
+
+function getError(fn: () => unknown): AppError {
+  try {
+    fn();
+  } catch (error) {
+    return error as AppError;
+  }
+
+  throw new Error("Expected function to throw");
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  authMock.hashPassword.mockResolvedValue("hashed-password");
+  authMock.verifyPassword.mockResolvedValue(true);
+  authMock.signAccessToken.mockResolvedValue("access-token");
+  authMock.generateRefreshToken.mockReturnValue("refresh-token");
+  prismaMock.refresh_tokens.create.mockResolvedValue({});
+  prismaMock.refresh_tokens.updateMany.mockResolvedValue({ count: 1 });
+});
+
+describe("signup", () => {
+  it("hashes the password, creates the user and issues tokens", async () => {
+    prismaMock.users.create.mockResolvedValue(baseUser);
+
+    const result = await signup(signupInput);
+
+    expect(authMock.hashPassword).toHaveBeenCalledWith("password123");
+    expect(prismaMock.users.create).toHaveBeenCalledWith({
+      data: {
+        email: "dev@example.com",
+        password_hash: "hashed-password",
+        full_name: "Ada Dev",
+        username: "adadev",
+      },
+    });
+    expect(authMock.signAccessToken).toHaveBeenCalledWith({
+      sub: "user-1",
+      email: "dev@example.com",
+    });
+    expect(prismaMock.refresh_tokens.create).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      user: {
+        id: "user-1",
+        email: "dev@example.com",
+        full_name: "Ada Dev",
+        username: "adadev",
+        created_at: "2026-01-01T00:00:00.000Z",
+      },
+      access_token: "access-token",
+      refresh_token: "refresh-token",
+    });
+  });
+
+  it("persists the refresh token with a validity end in the future", async () => {
+    prismaMock.users.create.mockResolvedValue(baseUser);
+
+    await signup(signupInput);
+
+    const createArgs = prismaMock.refresh_tokens.create.mock.calls[0][0];
+    expect(createArgs.data.id_user).toBe("user-1");
+    expect(createArgs.data.value).toBe("refresh-token");
+    expect(createArgs.data.validity_end.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("throws 409 when the email is already used", async () => {
+    prismaMock.users.create.mockRejectedValue(createKnownError("P2002"));
+
+    await expect(signup(signupInput)).rejects.toMatchObject({
+      status: 409,
+      title: "Conflict",
+      message: "Email already in use",
+      origin: "auth",
+    });
+  });
+
+  it("rethrows other known Prisma errors", async () => {
+    prismaMock.users.create.mockRejectedValue(createKnownError("P2003"));
+
+    await expect(signup(signupInput)).rejects.toMatchObject({
+      name: "PrismaClientKnownRequestError",
+    });
+  });
+
+  it("rethrows unknown errors", async () => {
+    const error = new Error("db down");
+    prismaMock.users.create.mockRejectedValue(error);
+
+    await expect(signup(signupInput)).rejects.toBe(error);
+  });
+});
+
+describe("login", () => {
+  it("rejects with 401 and still runs a dummy compare when the user is missing", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(null);
+    authMock.verifyPassword.mockResolvedValue(false);
+
+    await expect(
+      login({ email: "dev@example.com", password: "password123" }),
+    ).rejects.toMatchObject({
+      status: 401,
+      message: "Invalid email or password",
+    });
+
+    expect(authMock.verifyPassword).toHaveBeenCalledWith(
+      "password123",
+      authMock.DUMMY_PASSWORD_HASH,
+    );
+  });
+
+  it("rejects with 401 when the password does not match", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    authMock.verifyPassword.mockResolvedValue(false);
+
+    await expect(
+      login({ email: "dev@example.com", password: "password123" }),
+    ).rejects.toMatchObject({ status: 401 });
+
+    expect(authMock.verifyPassword).toHaveBeenCalledWith(
+      "password123",
+      "hashed-password",
+    );
+  });
+
+  it("returns the user and tokens on success", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+
+    const result = await login({
+      email: "dev@example.com",
+      password: "password123",
+    });
+
+    expect(result.user.email).toBe("dev@example.com");
+    expect(result.access_token).toBe("access-token");
+    expect(result.refresh_token).toBe("refresh-token");
+  });
+});
+
+describe("refresh", () => {
+  it("rejects with 401 when the token does not exist", async () => {
+    prismaMock.refresh_tokens.findUnique.mockResolvedValue(null);
+
+    await expect(refresh("missing")).rejects.toMatchObject({
+      status: 401,
+      message: "Missing or invalid refresh token",
+    });
+  });
+
+  it("rejects with 401 when the token is not active", async () => {
+    prismaMock.refresh_tokens.findUnique.mockResolvedValue(
+      storedToken({ status: "revoked" }),
+    );
+
+    await expect(refresh("refresh-token")).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+
+  it("rejects with 401 when the token is expired", async () => {
+    prismaMock.refresh_tokens.findUnique.mockResolvedValue(
+      storedToken({ validity_end: new Date(Date.now() - 1_000) }),
+    );
+
+    await expect(refresh("refresh-token")).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+
+  it("rejects with 401 when the user no longer exists", async () => {
+    prismaMock.refresh_tokens.findUnique.mockResolvedValue(storedToken());
+    prismaMock.users.findUnique.mockResolvedValue(null);
+
+    await expect(refresh("refresh-token")).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+
+  it("issues only a new access token when the refresh token is not near expiry", async () => {
+    prismaMock.refresh_tokens.findUnique.mockResolvedValue(storedToken());
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+
+    const result = await refresh("refresh-token");
+
+    expect(result).toEqual({ access_token: "access-token" });
+    expect(prismaMock.refresh_tokens.updateMany).not.toHaveBeenCalled();
+    expect(prismaMock.refresh_tokens.create).not.toHaveBeenCalled();
+  });
+
+  it("rotates the refresh token when it is within the threshold", async () => {
+    prismaMock.refresh_tokens.findUnique.mockResolvedValue(
+      storedToken({ validity_end: new Date(Date.now() + 60 * 60 * 1000) }),
+    );
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    authMock.generateRefreshToken.mockReturnValue("new-refresh-token");
+
+    const result = await refresh("refresh-token");
+
+    expect(prismaMock.refresh_tokens.updateMany).toHaveBeenCalledWith({
+      where: { id: "token-1", status: "active" },
+      data: { status: "revoked" },
+    });
+    expect(prismaMock.refresh_tokens.create).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      access_token: "access-token",
+      refresh_token: "new-refresh-token",
+    });
+  });
+
+  it("rejects with 401 when the token was already rotated concurrently", async () => {
+    prismaMock.refresh_tokens.findUnique.mockResolvedValue(
+      storedToken({ validity_end: new Date(Date.now() + 60 * 60 * 1000) }),
+    );
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    prismaMock.refresh_tokens.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(refresh("refresh-token")).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+});
+
+describe("getUserProfile", () => {
+  it("returns the mapped profile", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+
+    await expect(getUserProfile("user-1")).resolves.toEqual({
+      id: "user-1",
+      email: "dev@example.com",
+      full_name: "Ada Dev",
+      username: "adadev",
+    });
+  });
+
+  it("rejects with 401 when the user is missing", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(null);
+
+    await expect(getUserProfile("user-1")).rejects.toMatchObject({
+      status: 401,
+      message: "Missing or invalid access token",
+    });
+  });
+});
+
+describe("validateSignup", () => {
+  it("normalizes the email", () => {
+    expect(
+      validateSignup({
+        email: "  Dev@Example.COM ",
+        password: "password123",
+        full_name: "Ada",
+        username: "ada",
+      }),
+    ).toEqual({
+      email: "dev@example.com",
+      password: "password123",
+      full_name: "Ada",
+      username: "ada",
+    });
+  });
+
+  it("throws 422 for a missing body", () => {
+    const error = getError(() => validateSignup(undefined));
+
+    expect(error).toBeInstanceOf(AppError);
+    expect(error.status).toBe(422);
+    expect(error.message).toBe(
+      "Missing request body. Please provide: email, password, full_name, username.",
+    );
+  });
+
+  it("throws 422 listing missing fields", () => {
+    const error = getError(() => validateSignup({}));
+
+    expect(error.message).toContain("Missing required fields:");
+    expect(error.message).toContain("email");
+  });
+
+  it("throws 422 for invalid values", () => {
+    const error = getError(() =>
+      validateSignup({
+        email: "bad",
+        password: "short",
+        full_name: "",
+        username: "",
+      }),
+    );
+
+    expect(error.message).toContain("Invalid fields:");
+  });
+
+  it("throws 422 for unrecognized fields", () => {
+    const error = getError(() =>
+      validateSignup({ ...signupInput, extra: 1 }),
+    );
+
+    expect(error.message).toContain("Unrecognized fields: extra.");
+  });
+});
+
+describe("validateLogin", () => {
+  it("normalizes the email", () => {
+    expect(validateLogin({ email: " DEV@EXAMPLE.COM ", password: "x" })).toEqual(
+      { email: "dev@example.com", password: "x" },
+    );
+  });
+
+  it("throws 422 for a missing body", () => {
+    const error = getError(() => validateLogin(null));
+
+    expect(error.status).toBe(422);
+    expect(error.message).toBe(
+      "Missing request body. Please provide: email, password.",
+    );
+  });
+});
+
+describe("validateRefreshToken", () => {
+  it("returns the token when present", () => {
+    expect(validateRefreshToken("refresh-token")).toBe("refresh-token");
+  });
+
+  it("throws 401 when missing or blank", () => {
+    expect(getError(() => validateRefreshToken(undefined))).toMatchObject({
+      status: 401,
+      message: "Missing or invalid refresh token",
+    });
+    expect(getError(() => validateRefreshToken(""))).toMatchObject({
+      status: 401,
+    });
+  });
+});
