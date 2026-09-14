@@ -1,0 +1,377 @@
+# API Specification — Side Projects App
+
+Base URL: `/api`
+Auth: JWT Bearer access token (`Authorization: Bearer <access_token>`) unless noted as public. Access tokens are short-lived; refresh tokens are persisted in the database and exchanged via `POST /api/auth/refresh`.
+Content type: `application/json` for all requests/responses.
+
+All timestamps are ISO 8601 / `timestamptz`. All IDs are UUIDs.
+
+---
+
+## 1. Auth
+
+### `POST /api/auth/signup`
+Public.
+
+**Request**
+```json
+{
+  "email": "dev@example.com",
+  "password": "plaintext-password",
+  "full_name": "Ada Dev",
+  "username": "adadev"
+}
+```
+
+**Response `201`**
+```json
+{
+  "user": {
+    "id": "uuid",
+    "email": "dev@example.com",
+    "full_name": "Ada Dev",
+    "username": "adadev",
+    "created_at": "2026-09-14T10:00:00Z"
+  },
+  "access_token": "jwt-access-token",
+  "refresh_token": "opaque-refresh-token"
+}
+```
+
+**Errors:** `409` email already in use, `422` invalid input.
+
+---
+
+### `POST /api/auth/login`
+Public.
+
+**Request**
+```json
+{ "email": "dev@example.com", "password": "plaintext-password" }
+```
+
+**Response `200`**
+```json
+{ "user": { "...": "same shape as signup" }, "access_token": "jwt-access-token", "refresh_token": "opaque-refresh-token" }
+```
+
+**Errors:** `401` invalid credentials.
+
+---
+
+### `POST /api/auth/refresh`
+Public — requires a valid refresh token in the body.
+
+**Request**
+```json
+{ "refresh_token": "opaque-refresh-token" }
+```
+
+**Response `200`**
+```json
+{ "access_token": "new-jwt-access-token", "refresh_token": "new-opaque-refresh-token" }
+```
+
+Refresh tokens are persisted in the `refresh_tokens` table. A request is valid only if the token exists, has status `active`, and is not past `validity_end`. Tokens are rotated on use: the old row is marked `revoked` and a new row is issued.
+
+**Errors:** `401` missing/invalid/expired/revoked refresh token.
+
+---
+
+### `GET /api/auth/me`
+Auth required.
+
+**Response `200`**
+```json
+{ "id": "uuid", "email": "dev@example.com", "full_name": "Ada Dev", "username": "adadev" }
+```
+
+---
+
+## 2. Projects
+
+### `GET /api/projects`
+List the authenticated user's projects.
+
+**Query params:** `?limit=20&offset=0`
+
+**Response `200`**
+```json
+{
+  "projects": [
+    {
+      "id": "uuid",
+      "title": "My side project",
+      "description": "...",
+      "created_at": "2026-09-14T10:00:00Z",
+      "updated_at": "2026-09-14T10:00:00Z",
+      "has_github_connection": true
+    }
+  ],
+  "total": 4
+}
+```
+
+---
+
+### `POST /api/projects`
+
+**Request**
+```json
+{ "title": "My side project", "description": "optional" }
+```
+
+**Response `201`** — single project object (same shape as above, minus `has_github_connection`).
+
+---
+
+### `GET /api/projects/{id}`
+Returns the project plus its latest summary and connection status inline, since this is the "open project" screen.
+
+**Response `200`**
+```json
+{
+  "id": "uuid",
+  "title": "My side project",
+  "description": "...",
+  "created_at": "2026-09-14T10:00:00Z",
+  "updated_at": "2026-09-14T10:00:00Z",
+  "github_connection": {
+    "connected": true,
+    "repo_owner": "adadev",
+    "repo_name": "myproject",
+    "status": "active",
+    "last_synced_at": "2026-09-14T09:00:00Z"
+  },
+  "latest_summary": {
+    "id": "uuid",
+    "content": "...",
+    "created_at": "2026-09-14T09:05:00Z"
+  }
+}
+```
+
+**Errors:** `403` not the project owner, `404` not found.
+
+---
+
+### `PATCH /api/projects/{id}`
+
+**Request** (partial)
+```json
+{ "title": "Renamed project" }
+```
+
+**Response `200`** — updated project object.
+
+---
+
+### `DELETE /api/projects/{id}`
+Cascades to sticky notes, summaries, and the GitHub connection.
+
+**Response `204`**
+
+---
+
+## 3. Sticky Notes
+
+### `GET /api/projects/{project_id}/sticky-notes`
+
+**Response `200`**
+```json
+{
+  "sticky_notes": [
+    { "id": "uuid", "content": "check auth edge case", "created_at": "...", "updated_at": "..." }
+  ]
+}
+```
+
+### `POST /api/projects/{project_id}/sticky-notes`
+
+**Request**
+```json
+{ "content": "remember to fix the webhook retry" }
+```
+
+**Response `201`** — single sticky note object.
+
+### `PATCH /api/sticky-notes/{id}`
+
+**Request**
+```json
+{ "content": "updated text" }
+```
+
+**Response `200`** — updated sticky note object.
+
+### `DELETE /api/sticky-notes/{id}`
+
+**Response `204`**
+
+---
+
+## 4. Summaries
+
+Summaries are a history log (one row per regeneration). The app always shows the latest one; older ones are kept for reference.
+
+### `GET /api/projects/{project_id}/summaries`
+Paginated history, newest first.
+
+**Query params:** `?limit=10&offset=0`
+
+**Response `200`**
+```json
+{
+  "summaries": [
+    { "id": "uuid", "content": "...", "created_at": "2026-09-14T09:05:00Z" }
+  ],
+  "total": 6
+}
+```
+
+### `GET /api/projects/{project_id}/summaries/latest`
+
+**Response `200`** — single summary object, or `204` if none generated yet.
+
+### `POST /api/projects/{project_id}/summaries/regenerate`
+Manually triggers a re-check: pulls new commits since `last_synced_sha`, and if anything changed (new commits or a new/edited sticky note since the last summary), generates and inserts a new summary row. If nothing changed, returns the existing latest summary without generating a new one.
+
+Subject to a daily rate limit on manual triggers (server-enforced backstop against spam).
+
+**Response `200`** (new summary generated)
+```json
+{ "regenerated": true, "summary": { "id": "uuid", "content": "...", "created_at": "..." } }
+```
+
+**Response `200`** (nothing changed, cached one returned)
+```json
+{ "regenerated": false, "summary": { "id": "uuid", "content": "...", "created_at": "..." } }
+```
+
+**Errors:** `409` no GitHub connection on this project, `429` daily manual-trigger limit reached.
+
+---
+
+## 5. GitHub Integration
+
+Uses a GitHub App (installation-based), not a plain OAuth App — see schema notes. The install step is the one user-facing "permission ask"; everything after is silent, server-side token minting.
+
+### `GET /api/projects/{project_id}/github-connection`
+Current connection status for a project.
+
+**Response `200`**
+```json
+{
+  "connected": true,
+  "repo_owner": "adadev",
+  "repo_name": "myproject",
+  "default_branch": "main",
+  "status": "active",
+  "last_synced_sha": "a1b2c3d",
+  "last_synced_at": "2026-09-14T09:00:00Z",
+  "connected_at": "2026-09-01T12:00:00Z"
+}
+```
+
+**Response `200`** (not connected)
+```json
+{ "connected": false }
+```
+
+---
+
+### `POST /api/projects/{project_id}/github-connection/install-url`
+Generates the GitHub App install/authorize URL for the frontend to redirect the user to. Encodes `project_id` and `user_id` into a signed `state` param so the callback can associate the installation with the right project.
+
+**Response `200`**
+```json
+{ "install_url": "https://github.com/apps/your-app/installations/new?state=signed-state-token" }
+```
+
+---
+
+### `GET /api/github/callback`
+Public — GitHub redirects here after the user completes the install flow. Not called directly by the frontend.
+
+**Query params:** `installation_id`, `state` (from above), `setup_action`
+
+Verifies `state`, extracts `project_id`/`user_id`, and (given a chosen repo) creates or updates the `github_connections` row. On success, redirects the browser back to the project page in the app.
+
+**Response:** `302` redirect to `/{frontend_url}/projects/{project_id}?github=connected` (or `?github=error` on failure).
+
+---
+
+### `POST /api/projects/{project_id}/github-connection/sync`
+Manual "refresh now" — mints a fresh installation token, checks for new commits since `last_synced_sha`, and upserts them into the `commits` table. Does **not** by itself generate a summary; pair with `/summaries/regenerate` on the frontend, or have this endpoint call it internally if you want one button to do both (recommend deciding this once the frontend flow is designed).
+
+**Response `200`**
+```json
+{ "new_commits": 3, "last_synced_sha": "e4f5g6h", "last_synced_at": "2026-09-14T09:10:00Z" }
+```
+
+**Errors:** `409` no connection, `401`/`403` installation revoked or suspended on GitHub's side (also flips `status` to `error`/`revoked` server-side).
+
+---
+
+### `GET /api/projects/{project_id}/github-connection/commits`
+Reads commits already persisted for the project (populated by `.../sync`), newest first.
+
+**Query params:** `?limit=20` (default `20`, server max `100`)
+
+**Response `200`**
+```json
+{
+  "commits": [
+    {
+      "id": "uuid",
+      "sha": "a1b2c3d4e5...",
+      "message": "Fix webhook retry",
+      "author_name": "Ada Dev",
+      "author_username": "adadev",
+      "authored_at": "2026-09-14T08:30:00Z",
+      "url": "https://github.com/adadev/myproject/commit/a1b2c3d",
+      "additions": 42,
+      "deletions": 7,
+      "created_at": "2026-09-14T09:00:00Z"
+    }
+  ]
+}
+```
+
+**Errors:** `409` no GitHub connection on this project.
+
+---
+
+### `DELETE /api/projects/{project_id}/github-connection`
+Disconnects. Does not uninstall the GitHub App on GitHub's side (the user does that from their GitHub settings if they want to fully revoke) — just removes the local connection row so the project stops syncing.
+
+**Response `204`**
+
+---
+
+## 6. Common Error Shape
+
+All error responses follow the same envelope:
+
+```json
+{ "error": { "code": "not_found", "message": "Project not found" } }
+```
+
+| Status | Meaning |
+|---|---|
+| 400 | Malformed request |
+| 401 | Missing/invalid/expired token |
+| 403 | Authenticated but not authorized for this resource |
+| 404 | Resource not found |
+| 409 | Conflict (e.g. duplicate email, missing prerequisite connection) |
+| 422 | Validation error |
+| 429 | Rate limited |
+| 500 | Server error |
+
+---
+
+## Open questions for later
+
+- Should `/github-connection/sync` auto-trigger `/summaries/regenerate`, or should the frontend call both explicitly?
+- Refresh token storage: decided — persisted in the `refresh_tokens` table, returned in the auth response bodies, and rotated on every use.
+- Summary history: is it ever shown to the user in the UI, or purely internal? Affects whether `GET /api/projects/{id}/summaries` needs to be public-facing polish or just an admin/debug route.
