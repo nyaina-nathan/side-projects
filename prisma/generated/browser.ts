@@ -29,7 +29,7 @@ export type commits = Prisma.commitsModel
 export type github_connections = Prisma.github_connectionsModel
 /**
  * Model projects
- * 
+ * This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
  */
 export type projects = Prisma.projectsModel
 /**

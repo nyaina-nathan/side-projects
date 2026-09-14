@@ -47,6 +47,10 @@ CREATE TABLE IF NOT EXISTS projects (
 
 CREATE INDEX IF NOT EXISTS idx_projects_user_id ON projects(user_id);
 
+-- case-insensitive unique project title per user
+CREATE UNIQUE INDEX IF NOT EXISTS idx_projects_user_id_lower_title
+    ON projects (user_id, lower(title));
+
 -- ============================================================
 -- summary (history log - one row per regeneration)
 -- ============================================================
