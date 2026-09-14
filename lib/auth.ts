@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { hash } from "bcryptjs";
+import { compare, hash } from "bcryptjs";
 import { SignJWT } from "jose";
 import type { AccessTokenPayload } from "@/types/auth.types";
 
@@ -7,6 +7,11 @@ const PASSWORD_SALT_ROUNDS = 12;
 
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 15;
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
+
+// Valid bcrypt hash of an unknown random value. Used to keep login timing
+// constant when the email does not match any user, preventing enumeration.
+export const DUMMY_PASSWORD_HASH =
+  "$2b$12$5nxKKCjS4Oi9tegUcMAb7ueZGv0.094PpDqhRzwruFzDk2pbj4xjS";
 
 const jwtSecret = process.env.JWT_SECRET;
 
@@ -18,6 +23,13 @@ const secret = new TextEncoder().encode(jwtSecret);
 
 export function hashPassword(password: string): Promise<string> {
   return hash(password, PASSWORD_SALT_ROUNDS);
+}
+
+export function verifyPassword(
+  password: string,
+  passwordHash: string,
+): Promise<boolean> {
+  return compare(password, passwordHash);
 }
 
 export function signAccessToken(payload: AccessTokenPayload): Promise<string> {

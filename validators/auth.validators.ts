@@ -1,17 +1,25 @@
 import { z } from "zod";
 import { AppError } from "@/lib/errors";
-import type { SignupInput } from "@/types/auth.types";
+import type { LoginInput, SignupInput } from "@/types/auth.types";
 
 const SIGNUP_FIELDS = ["email", "password", "full_name", "username"] as const;
+const LOGIN_FIELDS = ["email", "password"] as const;
+
+const emailField = z.string().trim().toLowerCase().pipe(z.email());
 
 const signupSchema = z.strictObject({
-  email: z.email(),
+  email: emailField,
   password: z.string().min(8),
   full_name: z.string().min(1),
   username: z.string().min(1),
 });
 
-function formatSignupError(error: z.ZodError, body: unknown): string {
+const loginSchema = z.strictObject({
+  email: emailField,
+  password: z.string().min(1),
+});
+
+function formatValidationError(error: z.ZodError, body: unknown): string {
   const missing: string[] = [];
   const invalid: string[] = [];
   const unrecognized: string[] = [];
@@ -54,26 +62,38 @@ function formatSignupError(error: z.ZodError, body: unknown): string {
   return parts.join(" ") || "Validation failed";
 }
 
-export function validateSignup(body: unknown): SignupInput {
+function validate<S extends z.ZodType>(
+  schema: S,
+  body: unknown,
+  fields: readonly string[],
+): z.infer<S> {
   if (body === undefined || body === null) {
     throw new AppError(
       "Unprocessable Entity",
       422,
-      `Missing request body. Please provide: ${SIGNUP_FIELDS.join(", ")}.`,
+      `Missing request body. Please provide: ${fields.join(", ")}.`,
       "auth",
     );
   }
 
-  const result = signupSchema.safeParse(body);
+  const result = schema.safeParse(body);
 
   if (!result.success) {
     throw new AppError(
       "Unprocessable Entity",
       422,
-      formatSignupError(result.error, body),
+      formatValidationError(result.error, body),
       "auth",
     );
   }
 
   return result.data;
+}
+
+export function validateSignup(body: unknown): SignupInput {
+  return validate(signupSchema, body, SIGNUP_FIELDS);
+}
+
+export function validateLogin(body: unknown): LoginInput {
+  return validate(loginSchema, body, LOGIN_FIELDS);
 }
