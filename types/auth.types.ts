@@ -1,0 +1,28 @@
+export type SignupInput = {
+  email: string;
+  password: string;
+  full_name: string;
+  username: string;
+};
+
+export type User = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  username: string | null;
+  created_at: string;
+};
+
+export type TokenPair = {
+  access_token: string;
+  refresh_token: string;
+};
+
+export type AuthResponse = TokenPair & {
+  user: User;
+};
+
+export type AccessTokenPayload = {
+  sub: string;
+  email: string;
+};

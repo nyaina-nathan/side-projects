@@ -23,6 +23,8 @@ Public.
 }
 ```
 
+`email`, `password`, `full_name`, and `username` are all required. `password` must be at least 8 characters.
+
 **Response `201`**
 ```json
 {
