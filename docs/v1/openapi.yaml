@@ -277,6 +277,9 @@ paths:
       tags: [Sticky Notes]
       operationId: listStickyNotes
       summary: List a project's sticky notes
+      description: Returns the project's sticky notes, newest first.
+      security:
+        - apiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       responses:
@@ -298,6 +301,8 @@ paths:
       tags: [Sticky Notes]
       operationId: createStickyNote
       summary: Create a sticky note
+      security:
+        - apiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       requestBody:
@@ -329,6 +334,8 @@ paths:
       tags: [Sticky Notes]
       operationId: updateStickyNote
       summary: Update a sticky note
+      security:
+        - apiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/PathId'
       requestBody:
@@ -358,6 +365,8 @@ paths:
       tags: [Sticky Notes]
       operationId: deleteStickyNote
       summary: Delete a sticky note
+      security:
+        - apiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/PathId'
       responses:

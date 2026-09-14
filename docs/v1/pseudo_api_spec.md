@@ -186,6 +186,7 @@ Auth required — reads the `access_token` cookie. Cascades to sticky notes, sum
 ## 3. Sticky Notes
 
 ### `GET /api/projects/{project_id}/sticky-notes`
+Auth required — reads the `access_token` cookie. Returns the project's sticky notes, newest first (`created_at` desc).
 
 **Response `200`**
 ```json
@@ -197,6 +198,7 @@ Auth required — reads the `access_token` cookie. Cascades to sticky notes, sum
 ```
 
 ### `POST /api/projects/{project_id}/sticky-notes`
+Auth required — reads the `access_token` cookie.
 
 **Request**
 ```json
@@ -206,6 +208,7 @@ Auth required — reads the `access_token` cookie. Cascades to sticky notes, sum
 **Response `201`** — single sticky note object.
 
 ### `PATCH /api/sticky-notes/{id}`
+Auth required — reads the `access_token` cookie. `content` is trimmed and replaces the existing value.
 
 **Request**
 ```json
@@ -215,6 +218,7 @@ Auth required — reads the `access_token` cookie. Cascades to sticky notes, sum
 **Response `200`** — updated sticky note object.
 
 ### `DELETE /api/sticky-notes/{id}`
+Auth required — reads the `access_token` cookie.
 
 **Response `204`**
 

@@ -12,3 +12,18 @@ export class AppError extends Error {
     Object.setPrototypeOf(this, AppError.prototype);
   }
 }
+
+export function notFound(message: string, origin: string): AppError {
+  return new AppError("Not Found", 404, message, origin);
+}
+
+export function forbidden(
+  message = "You are not authorized to access this resource",
+): AppError {
+  return new AppError("Forbidden", 403, message, "auth");
+}
+
+export function conflict(message: string, origin: string): AppError {
+  return new AppError("Conflict", 409, message, origin);
+}
+

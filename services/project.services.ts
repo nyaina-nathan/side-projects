@@ -1,5 +1,5 @@
 import { Prisma } from "@/prisma/generated/client";
-import { AppError } from "@/lib/errors";
+import { conflict, forbidden, notFound } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import type {
   CreateProjectInput,
@@ -20,26 +20,8 @@ type ProjectRecord = {
   updated_at: Date;
 };
 
-function notFound(): AppError {
-  return new AppError("Not Found", 404, "Project not found", "projects");
-}
-
-function forbidden(): AppError {
-  return new AppError(
-    "Forbidden",
-    403,
-    "You are not authorized to access this resource",
-    "auth",
-  );
-}
-
-function titleConflict(): AppError {
-  return new AppError(
-    "Conflict",
-    409,
-    "A project with this title already exists",
-    "projects",
-  );
+function titleConflict(): Error {
+  return conflict("A project with this title already exists", "projects");
 }
 
 function toProjectBase(project: ProjectRecord): ProjectBase {
@@ -52,11 +34,11 @@ function toProjectBase(project: ProjectRecord): ProjectBase {
   };
 }
 
-async function findOwnedProject(userId: string, projectId: string) {
+export async function findOwnedProject(userId: string, projectId: string) {
   const project = await prisma.projects.findUnique({ where: { id: projectId } });
 
   if (!project) {
-    throw notFound();
+    throw notFound("Project not found", "projects");
   }
 
   if (project.user_id !== userId) {
@@ -138,7 +120,7 @@ export async function getProject(
   });
 
   if (!project) {
-    throw notFound();
+    throw notFound("Project not found", "projects");
   }
 
   if (project.user_id !== userId) {
