@@ -3,6 +3,7 @@ import {
   DUMMY_PASSWORD_HASH,
   generateRefreshToken,
   hashPassword,
+  REFRESH_ROTATION_THRESHOLD_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
   signAccessToken,
   verifyPassword,
@@ -12,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import type {
   AuthResponse,
   LoginInput,
+  RefreshResult,
   SignupInput,
   TokenPair,
   User,
@@ -35,26 +37,41 @@ function toUser(user: AuthUser): User {
   };
 }
 
+async function issueRefreshToken(userId: string): Promise<string> {
+  const refresh_token = generateRefreshToken();
+  await prisma.refresh_tokens.create({
+    data: {
+      id_user: userId,
+      value: refresh_token,
+      validity_end: new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000),
+    },
+  });
+
+  return refresh_token;
+}
+
 async function issueTokens(user: AuthUser): Promise<TokenPair> {
   const access_token = await signAccessToken({
     sub: user.id,
     email: user.email,
   });
 
-  const refresh_token = generateRefreshToken();
-  await prisma.refresh_tokens.create({
-    data: {
-      id_user: user.id,
-      value: refresh_token,
-      validity_end: new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000),
-    },
-  });
+  const refresh_token = await issueRefreshToken(user.id);
 
   return { access_token, refresh_token };
 }
 
 function invalidCredentials(): AppError {
   return new AppError("Unauthorized", 401, "Invalid email or password", "auth");
+}
+
+function invalidRefreshToken(): AppError {
+  return new AppError(
+    "Unauthorized",
+    401,
+    "Missing or invalid refresh token",
+    "auth",
+  );
 }
 
 export async function signup(input: SignupInput): Promise<AuthResponse> {
@@ -103,4 +120,48 @@ export async function login(input: LoginInput): Promise<AuthResponse> {
   }
 
   return { user: toUser(user), ...(await issueTokens(user)) };
+}
+
+export async function refresh(refreshToken: string): Promise<RefreshResult> {
+  const stored = await prisma.refresh_tokens.findUnique({
+    where: { value: refreshToken },
+  });
+
+  if (
+    !stored ||
+    stored.status !== "active" ||
+    stored.validity_end.getTime() <= Date.now()
+  ) {
+    throw invalidRefreshToken();
+  }
+
+  const user = await prisma.users.findUnique({ where: { id: stored.id_user } });
+
+  if (!user) {
+    throw invalidRefreshToken();
+  }
+
+  const access_token = await signAccessToken({
+    sub: user.id,
+    email: user.email,
+  });
+
+  const remainingMs = stored.validity_end.getTime() - Date.now();
+
+  if (remainingMs >= REFRESH_ROTATION_THRESHOLD_SECONDS * 1000) {
+    return { access_token };
+  }
+
+  const revoked = await prisma.refresh_tokens.updateMany({
+    where: { id: stored.id, status: "active" },
+    data: { status: "revoked" },
+  });
+
+  if (revoked.count === 0) {
+    throw invalidRefreshToken();
+  }
+
+  const refresh_token = await issueRefreshToken(user.id);
+
+  return { access_token, refresh_token };
 }

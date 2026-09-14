@@ -62,19 +62,19 @@ Public.
 ---
 
 ### `POST /api/auth/refresh`
-Public — requires a valid refresh token in the body.
+Public — reads the `refresh_token` cookie. No request body.
 
-**Request**
+**Response `200`** (not rotated)
 ```json
-{ "refresh_token": "opaque-refresh-token" }
+{ "access_token": "new-jwt-access-token" }
 ```
 
-**Response `200`**
+**Response `200`** (rotated — when the refresh token is within 24 hours of expiring)
 ```json
 { "access_token": "new-jwt-access-token", "refresh_token": "new-opaque-refresh-token" }
 ```
 
-Refresh tokens are persisted in the `refresh_tokens` table. A request is valid only if the token exists, has status `active`, and is not past `validity_end`. Tokens are rotated on use: the old row is marked `revoked` and a new row is issued.
+Refresh tokens are persisted in the `refresh_tokens` table. A request is valid only if the token exists, has status `active`, and is not past `validity_end`. A fresh access token is always issued. The refresh token is rotated only when it is within 24 hours of expiring: the old row is marked `revoked` and a new row is issued. When it is not rotated, the existing `refresh_token` cookie is left untouched. On `401` both auth cookies are cleared.
 
 **Errors:** `401` missing/invalid/expired/revoked refresh token.
 

@@ -9,9 +9,11 @@ info:
     All timestamps are ISO 8601 / `timestamptz`, and all identifiers are UUIDs.
 
     Authentication uses a short-lived JWT **access token** sent as
-    `Authorization: Bearer <access_token>`. Refresh tokens are persisted in the
-    database (`refresh_tokens` table), returned alongside the access token on
-    signup/login, and rotated on every use via `POST /auth/refresh`.
+    `Authorization: Bearer <access_token>`. On signup and login, the access and
+    refresh tokens are also set as `httpOnly` cookies. Refresh tokens are
+    persisted in the database (`refresh_tokens` table) and exchanged via
+    `POST /auth/refresh`, which reads the `refresh_token` cookie and rotates it
+    only when it is within 24 hours of expiring.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -92,26 +94,21 @@ paths:
     post:
       tags: [Auth]
       operationId: refreshToken
-      summary: Exchange a refresh token for a new token pair
+      summary: Exchange the refresh token cookie for a new access token
       description: |
-        Validates the supplied refresh token against the `refresh_tokens` table.
-        The token must exist, have status `active`, and not be past `validity_end`.
-        Tokens are rotated on use: the old row is marked `revoked` and a new row
-        is issued.
+        Reads the `refresh_token` cookie. The token must exist in the
+        `refresh_tokens` table, have status `active`, and not be past
+        `validity_end`. A fresh access token is always issued. When the refresh
+        token is within 24 hours of expiring, it is rotated: the old row is
+        marked `revoked` and a new refresh token is issued.
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefreshRequest'
       responses:
         '200':
-          description: New access and refresh tokens issued.
+          description: A new access token, and a new refresh token when rotated.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenPair'
+                $ref: '#/components/schemas/RefreshResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
@@ -820,13 +817,17 @@ components:
           type: string
           format: password
 
-    RefreshRequest:
+    RefreshResponse:
       type: object
-      additionalProperties: false
-      required: [refresh_token]
+      required: [access_token]
       properties:
+        access_token:
+          type: string
+          description: Short-lived JWT access token.
+          example: jwt-access-token
         refresh_token:
           type: string
+          description: Present only when the refresh token was rotated.
           example: opaque-refresh-token
 
     ProjectBase:

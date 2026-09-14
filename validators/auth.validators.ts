@@ -97,3 +97,18 @@ export function validateSignup(body: unknown): SignupInput {
 export function validateLogin(body: unknown): LoginInput {
   return validate(loginSchema, body, LOGIN_FIELDS);
 }
+
+export function validateRefreshToken(value: unknown): string {
+  const result = z.string().min(1).safeParse(value);
+
+  if (!result.success) {
+    throw new AppError(
+      "Unauthorized",
+      401,
+      "Missing or invalid refresh token",
+      "auth",
+    );
+  }
+
+  return result.data;
+}

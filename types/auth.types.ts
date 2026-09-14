@@ -23,6 +23,11 @@ export type TokenPair = {
   refresh_token: string;
 };
 
+export type RefreshResult = {
+  access_token: string;
+  refresh_token?: string;
+};
+
 export type AuthResponse = TokenPair & {
   user: User;
 };

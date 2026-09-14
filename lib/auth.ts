@@ -7,6 +7,7 @@ const PASSWORD_SALT_ROUNDS = 12;
 
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 15;
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
+export const REFRESH_ROTATION_THRESHOLD_SECONDS = 60 * 60 * 24;
 
 // Valid bcrypt hash of an unknown random value. Used to keep login timing
 // constant when the email does not match any user, preventing enumeration.
