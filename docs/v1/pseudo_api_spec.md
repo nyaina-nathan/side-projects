@@ -133,7 +133,7 @@ Auth required — reads the `access_token` cookie.
 ---
 
 ### `GET /api/projects/{id}`
-Returns the project plus its latest summary and connection status inline, since this is the "open project" screen.
+Auth required — reads the `access_token` cookie. Returns the project plus its latest summary and connection status inline, since this is the "open project" screen.
 
 **Response `200`**
 ```json
@@ -163,18 +163,21 @@ Returns the project plus its latest summary and connection status inline, since 
 ---
 
 ### `PATCH /api/projects/{id}`
+Auth required — reads the `access_token` cookie. Partially updates the project.
 
 **Request** (partial)
 ```json
 { "title": "Renamed project" }
 ```
 
+`title` is trimmed and must be unique per user (case-insensitive), otherwise `409`. An empty string `description` clears it; omitting `description` leaves it unchanged. At least one field is required.
+
 **Response `200`** — updated project object.
 
 ---
 
 ### `DELETE /api/projects/{id}`
-Cascades to sticky notes, summaries, and the GitHub connection.
+Auth required — reads the `access_token` cookie. Cascades to sticky notes, summaries, and the GitHub connection.
 
 **Response `204`**
 

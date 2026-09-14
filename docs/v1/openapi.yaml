@@ -195,6 +195,8 @@ paths:
       tags: [Projects]
       operationId: getProject
       summary: Get a project with its connection status and latest summary
+      security:
+        - apiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/PathId'
       responses:
@@ -216,6 +218,12 @@ paths:
       tags: [Projects]
       operationId: updateProject
       summary: Update a project
+      description: |
+        Partially updates the project. `title` is trimmed and must be unique
+        per user (case-insensitive). Providing `description` as an empty string
+        clears it; omitting it leaves it unchanged.
+      security:
+        - apiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/PathId'
       requestBody:
@@ -237,6 +245,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
@@ -246,6 +256,8 @@ paths:
       operationId: deleteProject
       summary: Delete a project
       description: Cascades to sticky notes, summaries, the GitHub connection, and synced commits.
+      security:
+        - apiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/PathId'
       responses:

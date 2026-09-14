@@ -25,3 +25,29 @@ export type ListProjectsInput = {
   offset: number;
   title?: string;
 };
+
+export type UpdateProjectInput = {
+  title?: string;
+  description?: string;
+};
+
+export type GithubConnectionStatusValue = "active" | "revoked" | "error";
+
+export type GithubConnectionSummary = {
+  connected: true;
+  repo_owner: string;
+  repo_name: string;
+  status: GithubConnectionStatusValue;
+  last_synced_at: string | null;
+};
+
+export type Summary = {
+  id: string;
+  content: string;
+  created_at: string;
+};
+
+export type ProjectDetail = ProjectBase & {
+  github_connection: GithubConnectionSummary | null;
+  latest_summary: Summary | null;
+};
