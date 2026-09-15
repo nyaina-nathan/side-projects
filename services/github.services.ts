@@ -1,6 +1,10 @@
+import { generateSignedState, buildGithubInstallUrl } from "@/lib/github";
 import { prisma } from "@/lib/prisma";
 import { findOwnedProject } from "@/services/project.services";
-import type { GithubConnectionStatus } from "@/types/github.types";
+import type {
+  GithubConnectionStatus,
+  InstallUrlResponse,
+} from "@/types/github.types";
 import type { GithubConnectionStatusValue } from "@/types/project.types";
 
 type GithubConnectionRecord = {
@@ -56,4 +60,15 @@ export async function deleteGithubConnection(
   await prisma.github_connections.deleteMany({
     where: { project_id: projectId },
   });
+}
+
+export async function createGithubInstallUrl(
+  userId: string,
+  projectId: string,
+): Promise<InstallUrlResponse> {
+  await findOwnedProject(userId, projectId);
+
+  const state = await generateSignedState({ projectId, userId });
+
+  return { install_url: buildGithubInstallUrl(state) };
 }
