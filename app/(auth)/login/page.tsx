@@ -1,17 +1,10 @@
-import { AuthCard } from "@/components/auth/AuthCard";
-import { AuthFormPanel } from "@/components/auth/AuthFormPanel";
-import { AuthInfoPanel } from "@/components/auth/AuthInfoPanel";
+import { AuthForm } from "@/components/auth/AuthForm";
 
 export const metadata = {
   title: "Log in · Side projects",
-  description: "Log in or create an account for Side projects.",
+  description: "Log in to your Side projects account.",
 };
 
 export default function LoginPage() {
-  return (
-    <AuthCard>
-      <AuthInfoPanel />
-      <AuthFormPanel />
-    </AuthCard>
-  );
+  return <AuthForm mode="login" />;
 }

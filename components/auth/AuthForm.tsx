@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthLegal } from "@/components/auth/AuthLegal";
 import { AuthSubmitButton } from "@/components/auth/AuthSubmitButton";
@@ -55,9 +56,8 @@ function validateFields(mode: AuthMode, values: FieldValues): FieldErrors {
   return errors;
 }
 
-export function AuthFormPanel() {
+export function AuthForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
-  const [mode, setMode] = useState<AuthMode>("signup");
   const [values, setValues] = useState<FieldValues>(EMPTY_VALUES);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -78,13 +78,6 @@ export function AuthFormPanel() {
         return next;
       });
     };
-  }
-
-  function switchMode(next: AuthMode) {
-    setMode(next);
-    setValues(EMPTY_VALUES);
-    setErrors({});
-    setFormError(null);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -201,13 +194,12 @@ export function AuthFormPanel() {
 
         <p className="text-center text-xs text-neutral-500">
           {isSignup ? "Already have an account? " : "Don't have an account? "}
-          <button
-            type="button"
-            onClick={() => switchMode(isSignup ? "login" : "signup")}
+          <Link
+            href={isSignup ? "/login" : "/register"}
             className="font-medium text-neutral-900 underline underline-offset-2 transition hover:text-neutral-700"
           >
             {isSignup ? "Log in" : "Sign up"}
-          </button>
+          </Link>
         </p>
 
         <AuthLegal />

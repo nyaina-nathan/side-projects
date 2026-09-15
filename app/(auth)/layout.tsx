@@ -1,3 +1,6 @@
+import { AuthCard } from "@/components/auth/AuthCard";
+import { AuthInfoPanel } from "@/components/auth/AuthInfoPanel";
+
 export default function AuthLayout({
   children,
 }: {
@@ -5,7 +8,10 @@ export default function AuthLayout({
 }) {
   return (
     <div className="flex min-h-svh flex-1 flex-col bg-neutral-100">
-      {children}
+      <AuthCard>
+        <AuthInfoPanel />
+        {children}
+      </AuthCard>
     </div>
   );
 }
