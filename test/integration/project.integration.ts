@@ -7,7 +7,7 @@ import {
   DELETE as deleteProject,
   GET as getProject,
   PATCH as patchProject,
-} from "@/app/api/projects/[id]/route";
+} from "@/app/api/projects/[project_id]/route";
 import { POST as createNote } from "@/app/api/projects/[project_id]/sticky-notes/route";
 import { prisma } from "@/lib/prisma";
 import { truncateAll } from "./db";
@@ -18,7 +18,6 @@ import {
   type TestUser,
 } from "./helpers";
 
-const idParams = (id: string) => ({ params: Promise.resolve({ id }) });
 const projectParams = (project_id: string) => ({
   params: Promise.resolve({ project_id }),
 });
@@ -159,7 +158,7 @@ describe("GET /api/projects/{id}", () => {
 
     const response = await getProject(
       getRequest(`/api/projects/${project.id}`, user.accessCookie),
-      idParams(project.id),
+      projectParams(project.id),
     );
 
     expect(response.status).toBe(200);
@@ -177,7 +176,7 @@ describe("GET /api/projects/{id}", () => {
 
     const response = await getProject(
       getRequest(`/api/projects/${id}`, user.accessCookie),
-      idParams(id),
+      projectParams(id),
     );
 
     expect(response.status).toBe(404);
@@ -188,7 +187,7 @@ describe("GET /api/projects/{id}", () => {
 
     const response = await getProject(
       getRequest("/api/projects/not-a-uuid", user.accessCookie),
-      idParams("not-a-uuid"),
+      projectParams("not-a-uuid"),
     );
 
     expect(response.status).toBe(404);
@@ -201,7 +200,7 @@ describe("GET /api/projects/{id}", () => {
 
     const response = await getProject(
       getRequest(`/api/projects/${project.id}`, intruder.accessCookie),
-      idParams(project.id),
+      projectParams(project.id),
     );
 
     expect(response.status).toBe(403);
@@ -219,7 +218,7 @@ describe("PATCH /api/projects/{id}", () => {
         cookie: user.accessCookie,
         body: { title: "Renamed" },
       }),
-      idParams(project.id),
+      projectParams(project.id),
     );
 
     expect(response.status).toBe(200);
@@ -240,7 +239,7 @@ describe("PATCH /api/projects/{id}", () => {
         cookie: user.accessCookie,
         body: { title: "second" },
       }),
-      idParams(project.id),
+      projectParams(project.id),
     );
 
     expect(response.status).toBe(409);
@@ -260,7 +259,7 @@ describe("PATCH /api/projects/{id}", () => {
         cookie: user.accessCookie,
         body: { description: "" },
       }),
-      idParams(project.id),
+      projectParams(project.id),
     );
 
     expect(response.status).toBe(200);
@@ -283,7 +282,7 @@ describe("PATCH /api/projects/{id}", () => {
         cookie: user.accessCookie,
         body: { title: "Renamed" },
       }),
-      idParams(project.id),
+      projectParams(project.id),
     );
 
     await expect(response.json()).resolves.toMatchObject({
@@ -301,7 +300,7 @@ describe("PATCH /api/projects/{id}", () => {
         cookie: user.accessCookie,
         body: {},
       }),
-      idParams(project.id),
+      projectParams(project.id),
     );
 
     expect(response.status).toBe(422);
@@ -319,7 +318,7 @@ describe("PATCH /api/projects/{id}", () => {
         cookie: owner.accessCookie,
         body: { title: "x" },
       }),
-      idParams(unknown),
+      projectParams(unknown),
     );
     expect(missing.status).toBe(404);
 
@@ -329,7 +328,7 @@ describe("PATCH /api/projects/{id}", () => {
         cookie: intruder.accessCookie,
         body: { title: "x" },
       }),
-      idParams(project.id),
+      projectParams(project.id),
     );
     expect(forbidden.status).toBe(403);
   });
@@ -350,13 +349,13 @@ describe("DELETE /api/projects/{id}", () => {
 
     const response = await deleteProject(
       getRequest(`/api/projects/${project.id}`, user.accessCookie),
-      idParams(project.id),
+      projectParams(project.id),
     );
     expect(response.status).toBe(204);
 
     const followUp = await getProject(
       getRequest(`/api/projects/${project.id}`, user.accessCookie),
-      idParams(project.id),
+      projectParams(project.id),
     );
     expect(followUp.status).toBe(404);
 
@@ -373,7 +372,7 @@ describe("DELETE /api/projects/{id}", () => {
 
     const response = await deleteProject(
       getRequest(`/api/projects/${project.id}`, intruder.accessCookie),
-      idParams(project.id),
+      projectParams(project.id),
     );
 
     expect(response.status).toBe(403);

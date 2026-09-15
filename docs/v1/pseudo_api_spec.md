@@ -132,7 +132,7 @@ Auth required — reads the `access_token` cookie.
 
 ---
 
-### `GET /api/projects/{id}`
+### `GET /api/projects/{project_id}`
 Auth required — reads the `access_token` cookie. Returns the project plus its latest summary and connection status inline, since this is the "open project" screen.
 
 **Response `200`**
@@ -162,7 +162,7 @@ Auth required — reads the `access_token` cookie. Returns the project plus its 
 
 ---
 
-### `PATCH /api/projects/{id}`
+### `PATCH /api/projects/{project_id}`
 Auth required — reads the `access_token` cookie. Partially updates the project.
 
 **Request** (partial)
@@ -176,7 +176,7 @@ Auth required — reads the `access_token` cookie. Partially updates the project
 
 ---
 
-### `DELETE /api/projects/{id}`
+### `DELETE /api/projects/{project_id}`
 Auth required — reads the `access_token` cookie. Cascades to sticky notes, summaries, and the GitHub connection.
 
 **Response `204`**
@@ -404,4 +404,4 @@ Errors thrown as an `AppError` are serialized by the shared route-handler wrappe
 
 - Should `/github-connection/sync` auto-trigger `/summaries/regenerate`, or should the frontend call both explicitly?
 - Refresh token storage: decided — persisted in the `refresh_tokens` table, returned in the auth response bodies, and rotated on every use.
-- Summary history: is it ever shown to the user in the UI, or purely internal? Affects whether `GET /api/projects/{id}/summaries` needs to be public-facing polish or just an admin/debug route.
+- Summary history: is it ever shown to the user in the UI, or purely internal? Affects whether `GET /api/projects/{project_id}/summaries` needs to be public-facing polish or just an admin/debug route.

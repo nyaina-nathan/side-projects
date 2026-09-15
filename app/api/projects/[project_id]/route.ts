@@ -11,12 +11,12 @@ import {
   validateUpdateProject,
 } from "@/validators/project.validators";
 
-type RouteParams = { params: Promise<{ id: string }> };
+type RouteParams = { params: Promise<{ project_id: string }> };
 
 export const GET = withErrorHandling(
   async (request: NextRequest, { params }: RouteParams) => {
     const userId = await getCurrentUserId(request);
-    const projectId = validateProjectId((await params).id);
+    const projectId = validateProjectId((await params).project_id);
     const project = await getProject(userId, projectId);
 
     return NextResponse.json(project);
@@ -26,7 +26,7 @@ export const GET = withErrorHandling(
 export const PATCH = withErrorHandling(
   async (request: NextRequest, { params }: RouteParams) => {
     const userId = await getCurrentUserId(request);
-    const projectId = validateProjectId((await params).id);
+    const projectId = validateProjectId((await params).project_id);
     const body = await request.json().catch(() => undefined);
     const input = validateUpdateProject(body);
     const project = await updateProject(userId, projectId, input);
@@ -38,7 +38,7 @@ export const PATCH = withErrorHandling(
 export const DELETE = withErrorHandling(
   async (request: NextRequest, { params }: RouteParams) => {
     const userId = await getCurrentUserId(request);
-    const projectId = validateProjectId((await params).id);
+    const projectId = validateProjectId((await params).project_id);
     await deleteProject(userId, projectId);
 
     return new NextResponse(null, { status: 204 });
