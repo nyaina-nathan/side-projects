@@ -18,3 +18,7 @@ export type GithubConnectionDisconnected = {
 export type GithubConnectionStatus =
   | GithubConnectionConnected
   | GithubConnectionDisconnected;
+
+export type InstallUrlResponse = {
+  install_url: string;
+};
