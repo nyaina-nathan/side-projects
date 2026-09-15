@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { POST as signup } from "@/app/api/auth/signup/route";
+import { prisma } from "@/lib/prisma";
 
 type JsonRequestOptions = {
   method?: string;
@@ -87,4 +88,30 @@ export async function registerUser(
     accessCookie: `access_token=${accessToken}`,
     refreshCookie: `refresh_token=${refreshToken}`,
   };
+}
+
+export async function createGithubConnection(
+  projectId: string,
+  userId: string,
+  overrides: Partial<{
+    installation_id: string;
+    repo_owner: string;
+    repo_name: string;
+    default_branch: string;
+    status: string;
+    last_synced_sha: string | null;
+    last_synced_at: Date | null;
+  }> = {},
+) {
+  return prisma.github_connections.create({
+    data: {
+      project_id: projectId,
+      connected_by_user_id: userId,
+      installation_id: "123456",
+      repo_owner: "adadev",
+      repo_name: "myproject",
+      default_branch: "main",
+      ...overrides,
+    },
+  });
 }
