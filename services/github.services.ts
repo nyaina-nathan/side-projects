@@ -1,7 +1,14 @@
-import { generateSignedState, buildGithubInstallUrl } from "@/lib/github";
+import { AppError, conflict, forbidden } from "@/lib/errors";
+import {
+  buildGithubInstallUrl,
+  generateSignedState,
+  listInstallationRepos,
+  verifySignedState,
+} from "@/lib/github";
 import { prisma } from "@/lib/prisma";
 import { findOwnedProject } from "@/services/project.services";
 import type {
+  GithubCallbackQuery,
   GithubConnectionStatus,
   InstallUrlResponse,
 } from "@/types/github.types";
@@ -71,4 +78,63 @@ export async function createGithubInstallUrl(
   const state = await generateSignedState({ projectId, userId });
 
   return { install_url: buildGithubInstallUrl(state) };
+}
+
+export async function completeGithubInstallation(
+  tokenUserId: string,
+  input: GithubCallbackQuery,
+): Promise<{ projectId: string }> {
+  const { projectId, userId } = await verifySignedState(input.state).catch(
+    () => {
+      throw forbidden("Invalid or expired state token");
+    },
+  );
+
+  if (userId !== tokenUserId) {
+    throw forbidden("State token does not match the authenticated user");
+  }
+
+  await findOwnedProject(userId, projectId);
+
+  let repos: Awaited<ReturnType<typeof listInstallationRepos>>;
+
+  try {
+    repos = await listInstallationRepos(input.installation_id);
+  } catch {
+    throw new AppError(
+      "Bad Gateway",
+      502,
+      "Failed to authenticate with GitHub",
+      "github",
+    );
+  }
+
+  const repo = repos[0];
+
+  if (!repo) {
+    throw conflict("No repositories authorized for this installation", "github");
+  }
+
+  const connection = {
+    installation_id: String(input.installation_id),
+    repo_owner: repo.owner.login,
+    repo_name: repo.name,
+    default_branch: repo.default_branch,
+    status: "active",
+  };
+
+  await prisma.github_connections.upsert({
+    where: { project_id: projectId },
+    create: {
+      project_id: projectId,
+      connected_by_user_id: userId,
+      ...connection,
+    },
+    update: {
+      ...connection,
+      connected_at: new Date(),
+    },
+  });
+
+  return { projectId };
 }
