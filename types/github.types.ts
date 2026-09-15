@@ -34,3 +34,9 @@ export type GithubCallbackErrorCode =
   | "no_repos"
   | "github_auth_failed"
   | "unknown_error";
+
+export type SyncResult = {
+  new_commits: number;
+  last_synced_sha: string | null;
+  last_synced_at: string | null;
+};
