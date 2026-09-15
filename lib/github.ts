@@ -47,6 +47,22 @@ export function buildGithubInstallUrl(state: string): string {
   return url.toString();
 }
 
+export function buildGithubCallbackRedirectUrl(
+  projectId: string | null,
+  result: { github: 'connected' | 'error'; error?: string }
+): string {
+  const baseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+  const path = projectId ? `/projects/${projectId}` : '/projects';
+  const url = new URL(`${baseUrl}${path}`);
+  url.searchParams.append('github', result.github);
+
+  if (result.error) {
+    url.searchParams.append('error', result.error);
+  }
+
+  return url.toString();
+}
+
 export async function verifySignedState(
   token: string
 ): Promise<{ projectId: string; userId: string }> {
@@ -70,6 +86,13 @@ export async function getGitHubAppInstallationOctokit(installationId: number) {
     console.error('Failed to get GitHub installation octokit:', error);
     throw new Error('Failed to authenticate with GitHub');
   }
+}
+
+export async function listInstallationRepos(installationId: number) {
+  const octokit = await getGitHubAppInstallationOctokit(installationId);
+  const response = await octokit.request('GET /installation/repositories');
+
+  return response.data.repositories;
 }
 
 export async function fetchCommitsSince(

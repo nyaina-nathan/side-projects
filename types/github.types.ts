@@ -22,3 +22,15 @@ export type GithubConnectionStatus =
 export type InstallUrlResponse = {
   install_url: string;
 };
+
+export type GithubCallbackQuery = {
+  installation_id: number;
+  state: string;
+};
+
+export type GithubCallbackErrorCode =
+  | "missing_params"
+  | "invalid_state"
+  | "no_repos"
+  | "github_auth_failed"
+  | "unknown_error";
