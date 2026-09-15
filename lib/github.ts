@@ -3,17 +3,17 @@ import { App } from '@octokit/app';
 import { Octokit } from '@octokit/rest';
 import { SignJWT, jwtVerify } from 'jose';
 
-export const GITHUB_APP_ID = process.env.GITHUB_APP_ID!;
-export const GITHUB_PRIVATE_KEY = process.env.GITHUB_PRIVATE_KEY!;
-export const GITHUB_APP_SLUG = process.env.GITHUB_APP_SLUG!;
+export const GH_APP_ID = process.env.GH_APP_ID!;
+export const GH_PRIVATE_KEY = process.env.GH_PRIVATE_KEY!;
+export const GH_APP_SLUG = process.env.GH_APP_SLUG!;
 
 const STATE_SECRET = new TextEncoder().encode(
   process.env.STATE_SECRET || 'state-signing-secret'
 );
 
 const githubApp = new App({
-  appId: GITHUB_APP_ID,
-  privateKey: GITHUB_PRIVATE_KEY,
+  appId: GH_APP_ID,
+  privateKey: GH_PRIVATE_KEY,
 });
 
 export async function generateSignedState(payload: {
@@ -36,7 +36,7 @@ export async function generateSignedState(payload: {
 
 export function buildGithubInstallUrl(state: string): string {
   const url = new URL(
-    `https://github.com/apps/${GITHUB_APP_SLUG}/installations/new`
+    `https://github.com/apps/${GH_APP_SLUG}/installations/new`
   );
   url.searchParams.append('state', state);
   url.searchParams.append(
