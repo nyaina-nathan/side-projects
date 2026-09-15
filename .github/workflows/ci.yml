@@ -28,14 +28,15 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    environment: production
     env:
-      JWT_SECRET: ${{ secrets.JWT_SECRET }}
-      GH_APP_ID: ${{ secrets.GH_APP_ID }}
-      GH_PRIVATE_KEY: ${{ secrets.GH_PRIVATE_KEY }}
-      GH_APP_SLUG: ${{ secrets.GH_APP_SLUG }}
-      GH_CLIENT_ID: ${{ secrets.GH_CLIENT_ID }}
-      GH_CLIENT_SECRETS: ${{ secrets.GH_CLIENT_SECRETS }}
-      STATE_SECRET: ${{ secrets.STATE_SECRET }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-build-placeholder' }}
+      GH_APP_ID: ${{ secrets.GH_APP_ID || '1' }}
+      GH_PRIVATE_KEY: ${{ secrets.GH_PRIVATE_KEY || 'ci-build-placeholder-key' }}
+      GH_APP_SLUG: ${{ secrets.GH_APP_SLUG || 'ci-build-placeholder-app' }}
+      GH_CLIENT_ID: ${{ secrets.GH_CLIENT_ID || 'ci-build-placeholder-client-id' }}
+      GH_CLIENT_SECRETS: ${{ secrets.GH_CLIENT_SECRETS || 'ci-build-placeholder-client-secret' }}
+      STATE_SECRET: ${{ secrets.STATE_SECRET || 'ci-build-placeholder-state' }}
       APP_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
