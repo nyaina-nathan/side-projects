@@ -1,3 +1,5 @@
+export type AuthMode = "login" | "signup";
+
 export type SignupInput = {
   email: string;
   password: string;
