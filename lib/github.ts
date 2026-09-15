@@ -119,7 +119,18 @@ export async function fetchCommitsSince(
         }
       );
 
-      commits.push(...response.data);
+      commits.push(
+        ...response.data.map((commit) => ({
+          sha: commit.sha,
+          message: commit.commit.message,
+          author: {
+            name: commit.commit.author?.name ?? '',
+            email: commit.commit.author?.email ?? '',
+            date: commit.commit.author?.date ?? '',
+          },
+          html_url: commit.html_url,
+        }))
+      );
       if (response.data.length < 100) break;
       page += 1;
     }

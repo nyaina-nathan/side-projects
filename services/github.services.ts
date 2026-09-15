@@ -1,6 +1,7 @@
 import { AppError, conflict, forbidden } from "@/lib/errors";
 import {
   buildGithubInstallUrl,
+  fetchCommitsSince,
   generateSignedState,
   listInstallationRepos,
   verifySignedState,
@@ -11,6 +12,7 @@ import type {
   GithubCallbackQuery,
   GithubConnectionStatus,
   InstallUrlResponse,
+  SyncResult,
 } from "@/types/github.types";
 import type { GithubConnectionStatusValue } from "@/types/project.types";
 
@@ -137,4 +139,116 @@ export async function completeGithubInstallation(
   });
 
   return { projectId };
+}
+
+async function githubSyncError(
+  error: unknown,
+  connectionId: string,
+): Promise<AppError> {
+  const message = error instanceof Error ? error.message : JSON.stringify(error);
+
+  if (message.includes("401") || message.includes("403")) {
+    await prisma.github_connections.update({
+      where: { id: connectionId },
+      data: { status: "error" },
+    });
+
+    return new AppError(
+      "Unauthorized",
+      401,
+      "GitHub authorization failed. The app may have been uninstalled. Please reconnect.",
+      "github",
+    );
+  }
+
+  return new AppError(
+    "Internal Server Error",
+    500,
+    "Failed to fetch commits from GitHub",
+    "github",
+  );
+}
+
+export async function syncGithubConnection(
+  userId: string,
+  projectId: string,
+): Promise<SyncResult> {
+  await findOwnedProject(userId, projectId);
+
+  const connection = await prisma.github_connections.findUnique({
+    where: { project_id: projectId },
+  });
+
+  if (!connection) {
+    throw conflict(
+      "No GitHub connection for this project. Connect GitHub first.",
+      "github",
+    );
+  }
+
+  if (connection.status !== "active") {
+    throw conflict(
+      `GitHub connection is ${connection.status}. Please reconnect.`,
+      "github",
+    );
+  }
+
+  const since = connection.last_synced_sha
+    ? undefined
+    : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+  let commits: Awaited<ReturnType<typeof fetchCommitsSince>>;
+
+  try {
+    commits = await fetchCommitsSince(
+      Number(connection.installation_id),
+      connection.repo_owner,
+      connection.repo_name,
+      since,
+    );
+  } catch (error) {
+    throw await githubSyncError(error, connection.id);
+  }
+
+  if (commits.length === 0) {
+    return {
+      new_commits: 0,
+      last_synced_sha: connection.last_synced_sha,
+      last_synced_at: connection.last_synced_at
+        ? connection.last_synced_at.toISOString()
+        : null,
+    };
+  }
+
+  const { count: newCommits } = await prisma.commits.createMany({
+    data: commits.map((commit) => ({
+      project_id: projectId,
+      sha: commit.sha,
+      message: commit.message,
+      author_name: commit.author?.name || "Unknown",
+      authored_at: commit.author?.date
+        ? new Date(commit.author.date)
+        : new Date(),
+      url: commit.html_url,
+    })),
+    skipDuplicates: true,
+  });
+
+  const latestSha = commits[0].sha;
+  const now = new Date();
+
+  await prisma.github_connections.update({
+    where: { project_id: projectId },
+    data: {
+      last_synced_sha: latestSha,
+      last_synced_at: now,
+      status: "active",
+    },
+  });
+
+  return {
+    new_commits: newCommits,
+    last_synced_sha: latestSha,
+    last_synced_at: now.toISOString(),
+  };
 }
