@@ -46,3 +46,14 @@ export async function getGithubConnection(
 
   return toGithubConnectionStatus(connection);
 }
+
+export async function deleteGithubConnection(
+  userId: string,
+  projectId: string,
+): Promise<void> {
+  await findOwnedProject(userId, projectId);
+
+  await prisma.github_connections.deleteMany({
+    where: { project_id: projectId },
+  });
+}
