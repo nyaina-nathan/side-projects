@@ -40,3 +40,24 @@ export type SyncResult = {
   last_synced_sha: string | null;
   last_synced_at: string | null;
 };
+
+export type Commit = {
+  id: string;
+  sha: string;
+  message: string;
+  author_name: string | null;
+  author_username: string | null;
+  authored_at: string;
+  url: string;
+  additions: number | null;
+  deletions: number | null;
+  created_at: string;
+};
+
+export type CommitList = {
+  commits: Commit[];
+};
+
+export type ListCommitsInput = {
+  limit: number;
+};

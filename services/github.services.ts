@@ -9,9 +9,12 @@ import {
 import { prisma } from "@/lib/prisma";
 import { findOwnedProject } from "@/services/project.services";
 import type {
+  Commit,
+  CommitList,
   GithubCallbackQuery,
   GithubConnectionStatus,
   InstallUrlResponse,
+  ListCommitsInput,
   SyncResult,
 } from "@/types/github.types";
 import type { GithubConnectionStatusValue } from "@/types/project.types";
@@ -40,6 +43,34 @@ function toGithubConnectionStatus(
       ? connection.last_synced_at.toISOString()
       : null,
     connected_at: connection.connected_at.toISOString(),
+  };
+}
+
+type CommitRecord = {
+  id: string;
+  sha: string;
+  message: string;
+  author_name: string | null;
+  author_username: string | null;
+  authored_at: Date;
+  url: string;
+  additions: number | null;
+  deletions: number | null;
+  created_at: Date;
+};
+
+function toCommit(commit: CommitRecord): Commit {
+  return {
+    id: commit.id,
+    sha: commit.sha,
+    message: commit.message,
+    author_name: commit.author_name,
+    author_username: commit.author_username,
+    authored_at: commit.authored_at.toISOString(),
+    url: commit.url,
+    additions: commit.additions,
+    deletions: commit.deletions,
+    created_at: commit.created_at.toISOString(),
   };
 }
 
@@ -251,4 +282,32 @@ export async function syncGithubConnection(
     last_synced_sha: latestSha,
     last_synced_at: now.toISOString(),
   };
+}
+
+export async function listGithubCommits(
+  userId: string,
+  projectId: string,
+  input: ListCommitsInput,
+): Promise<CommitList> {
+  await findOwnedProject(userId, projectId);
+
+  const connection = await prisma.github_connections.findUnique({
+    where: { project_id: projectId },
+    select: { id: true },
+  });
+
+  if (!connection) {
+    throw conflict(
+      "No GitHub connection for this project. Connect GitHub first.",
+      "github",
+    );
+  }
+
+  const commits = await prisma.commits.findMany({
+    where: { project_id: projectId },
+    orderBy: { authored_at: "desc" },
+    take: input.limit,
+  });
+
+  return { commits: commits.map(toCommit) };
 }
