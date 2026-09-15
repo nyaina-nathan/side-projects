@@ -190,7 +190,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /projects/{id}:
+  /projects/{project_id}:
     get:
       tags: [Projects]
       operationId: getProject
@@ -198,7 +198,7 @@ paths:
       security:
         - apiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/PathProjectId'
       responses:
         '200':
           description: The project, including its GitHub connection and latest summary.
@@ -225,7 +225,7 @@ paths:
       security:
         - apiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/PathProjectId'
       requestBody:
         required: true
         content:
@@ -259,7 +259,7 @@ paths:
       security:
         - apiKeyAuth: []
       parameters:
-        - $ref: '#/components/parameters/PathId'
+        - $ref: '#/components/parameters/PathProjectId'
       responses:
         '204':
           description: Project deleted.

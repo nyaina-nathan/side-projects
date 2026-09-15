@@ -12,7 +12,12 @@ export default defineConfig({
     include: ["test/**/*.unit.ts"],
     coverage: {
       provider: "v8",
-      include: ["services/**/*.ts", "validators/**/*.ts", "lib/errors.ts"],
+      include: [
+        "services/**/*.ts",
+        "validators/**/*.ts",
+        "lib/errors.ts",
+        "app/api/**/route.ts",
+      ],
       reporter: ["text", "html", "lcov"],
     },
   },

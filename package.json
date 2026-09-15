@@ -10,7 +10,9 @@
     "lint:api": "redocly lint docs/v1/openapi.yaml",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:all": "vitest run --config vitest.all.config.mts",
     "test:coverage": "vitest run --coverage",
+    "test:coverage:all": "vitest run --config vitest.all.config.mts --coverage",
     "test:integration": "vitest run --config vitest.integration.config.mts"
   },
   "dependencies": {
