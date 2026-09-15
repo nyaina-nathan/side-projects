@@ -29,8 +29,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://user:password@localhost:5432/db
-      JWT_SECRET: ci-build-placeholder-secret
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      GH_APP_ID: ${{ secrets.GH_APP_ID }}
+      GH_PRIVATE_KEY: ${{ secrets.GH_PRIVATE_KEY }}
+      GH_APP_SLUG: ${{ secrets.GH_APP_SLUG }}
+      GH_CLIENT_ID: ${{ secrets.GH_CLIENT_ID }}
+      GH_CLIENT_SECRETS: ${{ secrets.GH_CLIENT_SECRETS }}
+      STATE_SECRET: ${{ secrets.STATE_SECRET }}
+      APP_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
