@@ -21,7 +21,7 @@ const FEATURES = [
 
 export function AuthInfoPanel() {
   return (
-    <div className="flex flex-1 border-b border-neutral-900 bg-neutral-50 p-8 sm:p-10 lg:border-r lg:border-b-0 lg:p-14">
+    <div className="flex flex-1 order-2 border-t border-neutral-900 bg-neutral-50 p-8 sm:p-10 lg:order-1 lg:border-t-0 lg:border-r lg:p-14">
       <div className="mx-auto flex w-full max-w-2xl flex-col justify-between gap-12">
         <Brand />
 

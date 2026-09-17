@@ -114,7 +114,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center p-8 sm:p-10 lg:p-14">
+    <div className="flex flex-1 order-1 flex-col justify-center p-8 sm:p-10 lg:order-2 lg:p-14">
       <div className="mx-auto flex w-full max-w-md flex-col gap-8">
         <div className="flex flex-col gap-3">
           <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-neutral-400">
