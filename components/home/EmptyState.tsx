@@ -1,4 +1,4 @@
-import { CreateProjectButton } from "@/components/home/CreateProjectButton";
+import { CreateProjectButton } from "@/components/projects/CreateProjectButton";
 
 export function EmptyState() {
   return (
