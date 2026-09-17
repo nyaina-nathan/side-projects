@@ -525,6 +525,26 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /github/repos:
+    get:
+      tags: [GitHub]
+      operationId: listGithubRepos
+      summary: List the user's authorized GitHub repositories
+      description: Lists every repository the authenticated user's GitHub App installation has access to.
+      responses:
+        '200':
+          description: The user's authorized repositories.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GithubRepoList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /github/callback:
     get:
       tags: [GitHub]
@@ -1087,6 +1107,39 @@ components:
           type: string
           format: uri
           example: https://github.com/apps/your-app/installations/new?state=signed-state-token
+
+    GithubRepoList:
+      type: object
+      required: [repos]
+      properties:
+        repos:
+          type: array
+          items:
+            $ref: '#/components/schemas/GithubRepo'
+
+    GithubRepo:
+      type: object
+      required: [id, name, full_name, owner, private, default_branch, html_url, description, updated_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        full_name:
+          type: string
+        owner:
+          type: string
+        private:
+          type: boolean
+        default_branch:
+          type: string
+        html_url:
+          type: string
+          format: uri
+        description:
+          type: [string, 'null']
+        updated_at:
+          type: [string, 'null']
 
     SyncResult:
       type: object
