@@ -137,16 +137,16 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
     expect(forbidden.status).toBe(403);
   });
 
-  it("returns 409 when the user has no GitHub installation", async () => {
+  it("returns 400 when the user has no GitHub installation", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
 
     const response = await connect(user, project.id, "adadev/myproject");
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(400);
   });
 
-  it("returns 409 when the repository is not authorized", async () => {
+  it("returns 400 when the repository is not authorized", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await setInstallation(user);
@@ -154,7 +154,7 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
 
     const response = await connect(user, project.id, "adadev/myproject");
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(400);
   });
 
   it("creates the connection, syncs every commit, and returns the status", async () => {
@@ -162,7 +162,7 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
     const project = await createProjectFor(user);
     await setInstallation(user);
     mockListRepos.mockResolvedValue(reposResult([repo]));
-    mockFetchCommits.mockResolvedValue(commitsResult(commits));
+    mockFetchCommits.mockResolvedValue(commitsResult({ commits, reachedUntilSha: true }));
 
     const response = await connect(user, project.id, "adadev/myproject");
 
@@ -180,7 +180,7 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
       123456,
       "adadev",
       "myproject",
-      undefined,
+      {},
     );
 
     const connection = await prisma.github_connections.findUnique({
@@ -216,10 +216,10 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
     await setInstallation(user);
     mockListRepos.mockResolvedValue(reposResult([repo, otherRepo]));
 
-    mockFetchCommits.mockResolvedValueOnce(commitsResult(commits));
+    mockFetchCommits.mockResolvedValueOnce(commitsResult({ commits, reachedUntilSha: true }));
     await connect(user, project.id, "adadev/myproject");
 
-    mockFetchCommits.mockResolvedValueOnce(commitsResult([otherCommit]));
+    mockFetchCommits.mockResolvedValueOnce(commitsResult({ commits: [otherCommit], reachedUntilSha: true }));
     const response = await connect(user, project.id, "other/otherrepo");
 
     expect(response.status).toBe(201);
@@ -228,7 +228,7 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
       123456,
       "other",
       "otherrepo",
-      undefined,
+      {},
     );
 
     const stored = await prisma.commits.findMany({

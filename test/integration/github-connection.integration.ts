@@ -204,7 +204,7 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
     });
   }
 
-  it("returns 409 when there is no connection", async () => {
+  it("returns 400 when there is no connection", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
 
@@ -216,7 +216,7 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
       projectParams(project.id),
     );
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(400);
   });
 
   it("returns an empty list when nothing has been synced", async () => {

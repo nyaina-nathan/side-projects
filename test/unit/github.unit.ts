@@ -282,13 +282,13 @@ describe("listGithubRepos", () => {
     },
   ];
 
-  it("throws 409 when the user has no GitHub installation", async () => {
+  it("throws 400 when the user has no GitHub installation", async () => {
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: null,
     });
 
     await expect(listGithubRepos(USER_ID)).rejects.toMatchObject({
-      status: 409,
+      status: 400,
     });
   });
 
@@ -364,7 +364,7 @@ describe("connectGithubRepo", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("throws 409 when the user has no GitHub installation", async () => {
+  it("throws 400 when the user has no GitHub installation", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: null,
@@ -372,7 +372,7 @@ describe("connectGithubRepo", () => {
 
     await expect(
       connectGithubRepo(USER_ID, PROJECT_ID, input),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   it("throws 502 when GitHub authentication fails", async () => {
@@ -387,7 +387,7 @@ describe("connectGithubRepo", () => {
     ).rejects.toMatchObject({ status: 502 });
   });
 
-  it("throws 409 when the repository is not authorized", async () => {
+  it("throws 400 when the repository is not authorized", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
@@ -398,7 +398,7 @@ describe("connectGithubRepo", () => {
 
     await expect(
       connectGithubRepo(USER_ID, PROJECT_ID, input),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   const commits = [
@@ -434,7 +434,7 @@ describe("connectGithubRepo", () => {
     githubMock.listInstallationRepos.mockResolvedValue(repos);
     prismaMock.github_connections.findUnique.mockResolvedValue(existing);
     prismaMock.github_connections.upsert.mockResolvedValue(connectionRow);
-    githubMock.fetchCommitsSince.mockResolvedValue(commits);
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
     prismaMock.commits.createMany.mockResolvedValue({ count: 2 });
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
   }
@@ -458,8 +458,9 @@ describe("connectGithubRepo", () => {
       123456,
       "adadev",
       "myproject",
-      undefined,
+      {},
     );
+
     expect(prismaMock.commits.deleteMany).not.toHaveBeenCalled();
     expect(prismaMock.commits.createMany).toHaveBeenCalledWith({
       data: [
@@ -500,8 +501,6 @@ describe("connectGithubRepo", () => {
         repo_name: "myproject",
         default_branch: "main",
         status: "active",
-        last_synced_sha: null,
-        last_synced_at: null,
       }),
     });
   });
@@ -566,16 +565,16 @@ describe("syncGithubConnection", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("throws 409 when there is no connection", async () => {
+  it("throws 400 when there is no connection", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(null);
 
     await expect(
       syncGithubConnection(USER_ID, PROJECT_ID),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 400 });
   });
 
-  it("throws 409 when the connection is not active", async () => {
+  it("throws 400 when the connection is not active", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue({
       ...connectionRow,
@@ -585,12 +584,12 @@ describe("syncGithubConnection", () => {
     await expect(
       syncGithubConnection(USER_ID, PROJECT_ID),
     ).rejects.toMatchObject({
-      status: 409,
+      status: 400,
       message: "GitHub connection is error. Please reconnect.",
     });
   });
 
-  it("throws 409 when the user has no GitHub installation", async () => {
+  it("throws 400 when the user has no GitHub installation", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
     prismaMock.users.findUnique.mockResolvedValue({
@@ -599,7 +598,7 @@ describe("syncGithubConnection", () => {
 
     await expect(
       syncGithubConnection(USER_ID, PROJECT_ID),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns zeros and writes nothing when there are no commits", async () => {
@@ -608,7 +607,7 @@ describe("syncGithubConnection", () => {
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockResolvedValue([]);
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits: [], reachedUntilSha: false });
 
     await expect(syncGithubConnection(USER_ID, PROJECT_ID)).resolves.toEqual({
       new_commits: 0,
@@ -626,7 +625,7 @@ describe("syncGithubConnection", () => {
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockResolvedValue(commits);
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
     prismaMock.commits.createMany.mockResolvedValue({ count: 2 });
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
 
@@ -636,7 +635,7 @@ describe("syncGithubConnection", () => {
       123456,
       "adadev",
       "myproject",
-      undefined,
+      {},
     );
 
     expect(prismaMock.commits.createMany).toHaveBeenCalledWith({
@@ -677,6 +676,7 @@ describe("syncGithubConnection", () => {
 
   it("fetches incrementally since the last sync timestamp", async () => {
     const syncedAt = new Date("2026-01-03T00:00:00.000Z");
+    const bufferedSince = new Date(syncedAt.getTime() - 30_000).toISOString();
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue({
       ...connectionRow,
@@ -686,7 +686,7 @@ describe("syncGithubConnection", () => {
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockResolvedValue([]);
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits: [], reachedUntilSha: true });
 
     await syncGithubConnection(USER_ID, PROJECT_ID);
 
@@ -694,7 +694,7 @@ describe("syncGithubConnection", () => {
       123456,
       "adadev",
       "myproject",
-      syncedAt.toISOString(),
+      { since: bufferedSince, untilSha: "abc123" },
     );
   });
 
@@ -704,7 +704,7 @@ describe("syncGithubConnection", () => {
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockResolvedValue(commits);
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
     prismaMock.commits.createMany.mockResolvedValue({ count: 1 });
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
 
@@ -770,13 +770,13 @@ describe("listGithubCommits", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("throws 409 when there is no connection", async () => {
+  it("throws 400 when there is no connection", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(null);
 
     await expect(
       listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns mapped commits newest first honoring limit and offset", async () => {

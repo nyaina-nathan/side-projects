@@ -486,13 +486,15 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
       tags: [GitHub]
       operationId: connectGithubRepo
       summary: Connect an authorized repository to a project
-      description: Verifies the repository is authorized for the user's GitHub installation, then creates or updates the project's connection. Switching repositories clears previously synced commits, and the repository's full commit history is synced immediately.
+      description: Verifies the repository is authorized for the user's GitHub installation, then creates or updates the project's connection. Switching repositories clears previously synced commits and triggers a full sync. Reconnecting the same repository skips the full sync if commits have already been synced.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       requestBody:
@@ -508,16 +510,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GithubConnectionStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -536,6 +540,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -554,6 +560,8 @@ paths:
                 $ref: '#/components/schemas/InstallUrlResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -562,7 +570,7 @@ paths:
       tags: [GitHub]
       operationId: listGithubRepos
       summary: List the user's authorized GitHub repositories
-      description: Lists every repository the authenticated user's GitHub App installation has access to.
+      description: Lists every repository the authenticated user's GitHub App installation has access to. Responses are cached privately for 30 seconds.
       responses:
         '200':
           description: The user's authorized repositories.
@@ -570,10 +578,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GithubRepoList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -582,7 +592,7 @@ paths:
       tags: [GitHub]
       operationId: githubCallback
       summary: GitHub App install callback
-      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, checks the `user_id` matches the authenticated user, confirms the installation is accessible to the GitHub App, and stores it on the user.
+      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, checks the `user_id` matches the authenticated user, confirms the installation is accessible to the GitHub App, and stores it on the user. On cancellation or failure, the redirect URL includes a `github_error` query parameter so the frontend can display a meaningful message.
       security: []
       parameters:
         - name: installation_id
@@ -600,22 +610,30 @@ paths:
           required: false
           schema:
             type: string
+            enum: [install, cancel]
       responses:
         '302':
-          description: Redirect to the app home page, whether the callback succeeds or fails.
+          description: Redirect to the app home page. Successful callbacks redirect to `/home`; failures and cancellations redirect to `/home?github_error=<code>`.
           headers:
             Location:
-              description: Frontend redirect target.
+              description: Frontend redirect target, including `github_error` when applicable.
               schema:
                 type: string
                 format: uri
+              examples:
+                success:
+                  value: https://example.com/home
+                cancelled:
+                  value: https://example.com/home?github_error=cancelled
+                invalidState:
+                  value: https://example.com/home?github_error=invalid_state
 
   /projects/{project_id}/github-connection/sync:
     post:
       tags: [GitHub]
       operationId: syncGithubConnection
       summary: Sync new commits for a project
-      description: Mints a fresh installation token, checks for new commits since the last sync, and upserts them into the `commits` table. Does not generate a summary by itself.
+      description: Mints a fresh installation token, fetches new commits since the last sync (using the last synced timestamp and SHA), and upserts them into the `commits` table. Does not generate a summary by itself.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       responses:
@@ -625,14 +643,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SyncResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -653,14 +673,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CommitList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -769,6 +791,18 @@ components:
               status: 404
               message: Resource not found
               origin: projects
+    BadRequest:
+      description: The request is invalid or cannot be processed in the current state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Bad Request
+              status: 400
+              message: No GitHub installation for this user. Connect GitHub first.
+              origin: github
     Conflict:
       description: The request conflicts with the current state of the resource.
       content:
@@ -779,8 +813,8 @@ components:
             error:
               title: Conflict
               status: 409
-              message: Resource already exists or a required connection is missing
-              origin: server
+              message: A project with this title already exists
+              origin: projects
     UnprocessableEntity:
       description: Validation error.
       content:
@@ -1191,9 +1225,9 @@ components:
           type: integer
           minimum: 0
         last_synced_sha:
-          type: string
+          type: [string, 'null']
         last_synced_at:
-          type: string
+          type: [string, 'null']
           format: date-time
 
     Commit:

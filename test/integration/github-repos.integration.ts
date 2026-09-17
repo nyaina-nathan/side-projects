@@ -40,14 +40,14 @@ describe("GET /api/github/repos", () => {
     expect(response.status).toBe(401);
   });
 
-  it("returns 409 when the user has no GitHub installation", async () => {
+  it("returns 400 when the user has no GitHub installation", async () => {
     const user = await registerUser();
 
     const response = await listRepos(
       getRequest("/api/github/repos", user.accessCookie),
     );
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(400);
   });
 
   it("returns the user's authorized repositories", async () => {
