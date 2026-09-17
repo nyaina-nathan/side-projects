@@ -12,6 +12,7 @@ const CONNECT_REPO_FIELDS = ["repo_full_name"] as const;
 const callbackQuerySchema = z.object({
   installation_id: z.coerce.number().int().positive(),
   state: z.string().min(1),
+  setup_action: z.string().optional(),
 });
 
 const connectRepoSchema = z.strictObject({
@@ -33,13 +34,14 @@ export function validateGithubCallbackQuery(
     callbackQuerySchema,
     Object.fromEntries(searchParams),
     CALLBACK_FIELDS,
+    "github",
   );
 }
 
 export function validateConnectGithubRepo(
   body: unknown,
 ): ConnectGithubRepoInput {
-  return validate(connectRepoSchema, body, CONNECT_REPO_FIELDS);
+  return validate(connectRepoSchema, body, CONNECT_REPO_FIELDS, "github");
 }
 
 export function validateListCommits(

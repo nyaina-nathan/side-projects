@@ -33,11 +33,11 @@ const listProjectsSchema = z.object({
 const uuidSchema = z.uuid();
 
 export function validateCreateProject(body: unknown): CreateProjectInput {
-  return validate(createProjectSchema, body, CREATE_PROJECT_FIELDS);
+  return validate(createProjectSchema, body, CREATE_PROJECT_FIELDS, "projects");
 }
 
 export function validateUpdateProject(body: unknown): UpdateProjectInput {
-  return validate(updateProjectSchema, body, UPDATE_PROJECT_FIELDS);
+  return validate(updateProjectSchema, body, UPDATE_PROJECT_FIELDS, "projects");
 }
 
 export function validateListProjects(
