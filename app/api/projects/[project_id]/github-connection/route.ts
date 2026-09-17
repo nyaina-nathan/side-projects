@@ -32,6 +32,7 @@ export const POST = withErrorHandling(
     const projectId = validateProjectId((await params).project_id);
     checkRateLimit(`github-connection:post:${userId}`, WRITE_RATE_LIMIT);
     const body = await request.json().catch(() => undefined);
+    console.log(body)
     const input = validateConnectGithubRepo(body);
     const status = await connectGithubRepo(userId, projectId, input);
 
