@@ -989,8 +989,6 @@ export const CommitsScalarFieldEnum = {
   author_username: 'author_username',
   authored_at: 'authored_at',
   url: 'url',
-  additions: 'additions',
-  deletions: 'deletions',
   created_at: 'created_at'
 } as const
 
@@ -1142,20 +1140,6 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
-    
-
-
-/**
- * Reference to a field of type 'Float'
- */
-export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
-    
-
-
-/**
- * Reference to a field of type 'Float[]'
- */
-export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
     
 
 /**

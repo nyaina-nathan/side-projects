@@ -20,6 +20,7 @@ const prismaMock = vi.hoisted(() => ({
     findUnique: vi.fn(),
     update: vi.fn(),
   },
+  $transaction: vi.fn(),
 }));
 
 const githubMock = vi.hoisted(() => ({
@@ -83,8 +84,6 @@ const commitRow = {
   author_username: "adadev",
   authored_at: new Date("2026-01-02T00:00:00.000Z"),
   url: "https://github.com/adadev/myproject/commit/aaaa",
-  additions: 42,
-  deletions: 7,
   created_at: new Date("2026-01-02T01:00:00.000Z"),
 };
 
@@ -172,15 +171,21 @@ describe("deleteGithubConnection", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("deletes the connection for the owned project", async () => {
+  it("deletes the connection and its commits for the owned project", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.deleteMany.mockResolvedValue({ count: 1 });
+    prismaMock.commits.deleteMany.mockResolvedValue({ count: 3 });
+    prismaMock.$transaction.mockResolvedValue([]);
 
     await deleteGithubConnection(USER_ID, PROJECT_ID);
 
+    expect(prismaMock.commits.deleteMany).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+    });
     expect(prismaMock.github_connections.deleteMany).toHaveBeenCalledWith({
       where: { project_id: PROJECT_ID },
     });
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -229,14 +234,29 @@ describe("completeGithubInstallation", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("stores the installation on the user", async () => {
+  it("throws 502 and stores nothing when the installation is not accessible", async () => {
     githubMock.verifySignedState.mockResolvedValue({
       userId: USER_ID,
     });
+    githubMock.listInstallationRepos.mockRejectedValue(new Error("not found"));
+
+    await expect(
+      completeGithubInstallation(USER_ID, input),
+    ).rejects.toMatchObject({ status: 502 });
+
+    expect(prismaMock.users.update).not.toHaveBeenCalled();
+  });
+
+  it("verifies the installation and stores it on the user", async () => {
+    githubMock.verifySignedState.mockResolvedValue({
+      userId: USER_ID,
+    });
+    githubMock.listInstallationRepos.mockResolvedValue([]);
     prismaMock.users.update.mockResolvedValue({ id: USER_ID });
 
     await expect(completeGithubInstallation(USER_ID, input)).resolves.toBeUndefined();
 
+    expect(githubMock.listInstallationRepos).toHaveBeenCalledWith(123456);
     expect(prismaMock.users.update).toHaveBeenCalledWith({
       where: { id: USER_ID },
       data: {
@@ -390,6 +410,7 @@ describe("connectGithubRepo", () => {
         email: "ada@example.com",
         date: "2026-01-02T00:00:00.000Z",
       },
+      author_username: "adadev",
       html_url: "https://github.com/adadev/myproject/commit/aaaa",
     },
     {
@@ -400,6 +421,7 @@ describe("connectGithubRepo", () => {
         email: "ada@example.com",
         date: "2026-01-01T00:00:00.000Z",
       },
+      author_username: "adadev",
       html_url: "https://github.com/adadev/myproject/commit/bbbb",
     },
   ];
@@ -446,6 +468,7 @@ describe("connectGithubRepo", () => {
           sha: commits[0].sha,
           message: "newer",
           author_name: "Ada",
+          author_username: "adadev",
           authored_at: new Date("2026-01-02T00:00:00.000Z"),
           url: "https://github.com/adadev/myproject/commit/aaaa",
         },
@@ -454,6 +477,7 @@ describe("connectGithubRepo", () => {
           sha: commits[1].sha,
           message: "older",
           author_name: "Ada",
+          author_username: "adadev",
           authored_at: new Date("2026-01-01T00:00:00.000Z"),
           url: "https://github.com/adadev/myproject/commit/bbbb",
         },
@@ -511,12 +535,14 @@ describe("syncGithubConnection", () => {
       sha: "a".repeat(40),
       message: "newer",
       author: { name: "Ada", email: "ada@example.com", date: "2026-01-02T00:00:00.000Z" },
+      author_username: "adadev",
       html_url: "https://github.com/adadev/myproject/commit/aaaa",
     },
     {
       sha: "b".repeat(40),
       message: "older",
       author: { name: "Ada", email: "ada@example.com", date: "2026-01-01T00:00:00.000Z" },
+      author_username: "adadev",
       html_url: "https://github.com/adadev/myproject/commit/bbbb",
     },
   ];
@@ -610,7 +636,7 @@ describe("syncGithubConnection", () => {
       123456,
       "adadev",
       "myproject",
-      expect.any(String),
+      undefined,
     );
 
     expect(prismaMock.commits.createMany).toHaveBeenCalledWith({
@@ -620,6 +646,7 @@ describe("syncGithubConnection", () => {
           sha: commits[0].sha,
           message: "newer",
           author_name: "Ada",
+          author_username: "adadev",
           authored_at: new Date("2026-01-02T00:00:00.000Z"),
           url: "https://github.com/adadev/myproject/commit/aaaa",
         },
@@ -628,6 +655,7 @@ describe("syncGithubConnection", () => {
           sha: commits[1].sha,
           message: "older",
           author_name: "Ada",
+          author_username: "adadev",
           authored_at: new Date("2026-01-01T00:00:00.000Z"),
           url: "https://github.com/adadev/myproject/commit/bbbb",
         },
@@ -645,6 +673,29 @@ describe("syncGithubConnection", () => {
     expect(result.new_commits).toBe(2);
     expect(result.last_synced_sha).toBe(commits[0].sha);
     expect(result.last_synced_at).toEqual(expect.any(String));
+  });
+
+  it("fetches incrementally since the last sync timestamp", async () => {
+    const syncedAt = new Date("2026-01-03T00:00:00.000Z");
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.github_connections.findUnique.mockResolvedValue({
+      ...connectionRow,
+      last_synced_sha: "abc123",
+      last_synced_at: syncedAt,
+    });
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.fetchCommitsSince.mockResolvedValue([]);
+
+    await syncGithubConnection(USER_ID, PROJECT_ID);
+
+    expect(githubMock.fetchCommitsSince).toHaveBeenCalledWith(
+      123456,
+      "adadev",
+      "myproject",
+      syncedAt.toISOString(),
+    );
   });
 
   it("reports only the newly inserted commits when duplicates are skipped", async () => {
@@ -704,7 +755,7 @@ describe("listGithubCommits", () => {
     prismaMock.projects.findUnique.mockResolvedValue(null);
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20 }),
+      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
     ).rejects.toMatchObject({ status: 404 });
   });
 
@@ -715,7 +766,7 @@ describe("listGithubCommits", () => {
     });
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20 }),
+      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
     ).rejects.toMatchObject({ status: 403 });
   });
 
@@ -724,21 +775,25 @@ describe("listGithubCommits", () => {
     prismaMock.github_connections.findUnique.mockResolvedValue(null);
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20 }),
+      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
     ).rejects.toMatchObject({ status: 409 });
   });
 
-  it("returns mapped commits newest first honoring the limit", async () => {
+  it("returns mapped commits newest first honoring limit and offset", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue({ id: "conn-1" });
     prismaMock.commits.findMany.mockResolvedValue([commitRow]);
 
-    const result = await listGithubCommits(USER_ID, PROJECT_ID, { limit: 5 });
+    const result = await listGithubCommits(USER_ID, PROJECT_ID, {
+      limit: 5,
+      offset: 10,
+    });
 
     expect(prismaMock.commits.findMany).toHaveBeenCalledWith({
       where: { project_id: PROJECT_ID },
-      orderBy: { authored_at: "desc" },
-      take: 5,
+      orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
+      skip: 10,
+      take: 6,
     });
     expect(result).toEqual({
       commits: [
@@ -750,12 +805,31 @@ describe("listGithubCommits", () => {
           author_username: "adadev",
           authored_at: "2026-01-02T00:00:00.000Z",
           url: "https://github.com/adadev/myproject/commit/aaaa",
-          additions: 42,
-          deletions: 7,
           created_at: "2026-01-02T01:00:00.000Z",
         },
       ],
+      has_more: false,
     });
+  });
+
+  it("reports has_more when the next page exists", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.github_connections.findUnique.mockResolvedValue({ id: "conn-1" });
+    prismaMock.commits.findMany.mockResolvedValue([
+      commitRow,
+      { ...commitRow, id: "commit-2", sha: "b".repeat(40) },
+    ]);
+
+    const result = await listGithubCommits(USER_ID, PROJECT_ID, {
+      limit: 1,
+      offset: 0,
+    });
+
+    expect(prismaMock.commits.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 2 }),
+    );
+    expect(result.commits).toHaveLength(1);
+    expect(result.has_more).toBe(true);
   });
 });
 
@@ -803,25 +877,35 @@ describe("validateGithubCallbackQuery", () => {
 });
 
 describe("validateListCommits", () => {
-  it("applies the default limit", () => {
-    expect(validateListCommits(new URLSearchParams())).toEqual({ limit: 20 });
-  });
-
-  it("parses a valid limit", () => {
-    expect(validateListCommits(new URLSearchParams("limit=5"))).toEqual({
-      limit: 5,
+  it("applies the default limit and offset", () => {
+    expect(validateListCommits(new URLSearchParams())).toEqual({
+      limit: 20,
+      offset: 0,
     });
   });
 
-  it("falls back to the default for invalid limits", () => {
+  it("parses a valid limit and offset", () => {
+    expect(
+      validateListCommits(new URLSearchParams("limit=5&offset=10")),
+    ).toEqual({ limit: 5, offset: 10 });
+  });
+
+  it("falls back to defaults for invalid values", () => {
     expect(validateListCommits(new URLSearchParams("limit=999"))).toEqual({
       limit: 20,
+      offset: 0,
     });
     expect(validateListCommits(new URLSearchParams("limit=abc"))).toEqual({
       limit: 20,
+      offset: 0,
     });
     expect(validateListCommits(new URLSearchParams("limit=0"))).toEqual({
       limit: 20,
+      offset: 0,
+    });
+    expect(validateListCommits(new URLSearchParams("offset=-1"))).toEqual({
+      limit: 20,
+      offset: 0,
     });
   });
 });

@@ -524,7 +524,7 @@ paths:
       tags: [GitHub]
       operationId: deleteGithubConnection
       summary: Disconnect a project's GitHub connection
-      description: Removes the local connection row so the project stops syncing. Does not uninstall the GitHub App.
+      description: Removes the local connection row and the project's synced commits. Does not uninstall the GitHub App.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       responses:
@@ -582,7 +582,7 @@ paths:
       tags: [GitHub]
       operationId: githubCallback
       summary: GitHub App install callback
-      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, checks the `user_id` matches the authenticated user, and stores the installation on the user.
+      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, checks the `user_id` matches the authenticated user, confirms the installation is accessible to the GitHub App, and stores it on the user.
       security: []
       parameters:
         - name: installation_id
@@ -615,7 +615,7 @@ paths:
       tags: [GitHub]
       operationId: syncGithubConnection
       summary: Sync new commits for a project
-      description: Mints a fresh installation token, checks for new commits since `last_synced_sha`, and upserts them into the `commits` table. Does not generate a summary by itself.
+      description: Mints a fresh installation token, checks for new commits since the last sync, and upserts them into the `commits` table. Does not generate a summary by itself.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       responses:
@@ -641,10 +641,11 @@ paths:
       tags: [GitHub]
       operationId: listCommits
       summary: List a project's synced commits
-      description: Reads commits already persisted for the project (populated by `.../sync`), newest first.
+      description: Reads commits already persisted for the project (populated by `.../sync` and the connect flow), newest first, with stable ordering by authored time then SHA.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
         - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: The project's commits.
@@ -1197,7 +1198,7 @@ components:
 
     Commit:
       type: object
-      required: [id, sha, message, author_name, author_username, authored_at, url, additions, deletions, created_at]
+      required: [id, sha, message, author_name, author_username, authored_at, url, created_at]
       properties:
         id:
           type: string
@@ -1218,22 +1219,21 @@ components:
         url:
           type: string
           format: uri
-        additions:
-          type: [integer, 'null']
-        deletions:
-          type: [integer, 'null']
         created_at:
           type: string
           format: date-time
 
     CommitList:
       type: object
-      required: [commits]
+      required: [commits, has_more]
       properties:
         commits:
           type: array
           items:
             $ref: '#/components/schemas/Commit'
+        has_more:
+          type: boolean
+          description: '`true` when more commits exist beyond this page (use `offset` to fetch them).'
 
     Error:
       type: object

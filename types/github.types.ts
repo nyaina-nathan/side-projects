@@ -62,15 +62,15 @@ export type Commit = {
   author_username: string | null;
   authored_at: string;
   url: string;
-  additions: number | null;
-  deletions: number | null;
   created_at: string;
 };
 
 export type CommitList = {
   commits: Commit[];
+  has_more: boolean;
 };
 
 export type ListCommitsInput = {
   limit: number;
+  offset: number;
 };

@@ -66,8 +66,6 @@ type CommitRecord = {
   author_username: string | null;
   authored_at: Date;
   url: string;
-  additions: number | null;
-  deletions: number | null;
   created_at: Date;
 };
 
@@ -80,8 +78,6 @@ function toCommit(commit: CommitRecord): Commit {
     author_username: commit.author_username,
     authored_at: commit.authored_at.toISOString(),
     url: commit.url,
-    additions: commit.additions,
-    deletions: commit.deletions,
     created_at: commit.created_at.toISOString(),
   };
 }
@@ -135,9 +131,12 @@ export async function deleteGithubConnection(
 ): Promise<void> {
   await findOwnedProject(userId, projectId);
 
-  await prisma.github_connections.deleteMany({
-    where: { project_id: projectId },
-  });
+  await prisma.$transaction([
+    prisma.commits.deleteMany({ where: { project_id: projectId } }),
+    prisma.github_connections.deleteMany({
+      where: { project_id: projectId },
+    }),
+  ]);
 }
 
 export async function createGithubInstallUrl(
@@ -158,6 +157,17 @@ export async function completeGithubInstallation(
 
   if (userId !== tokenUserId) {
     throw forbidden("State token does not match the authenticated user");
+  }
+
+  try {
+    await listInstallationRepos(input.installation_id);
+  } catch {
+    throw new AppError(
+      "Bad Gateway",
+      502,
+      "Failed to authenticate with GitHub",
+      "github",
+    );
   }
 
   await prisma.users.update({
@@ -235,6 +245,7 @@ async function fetchAndPersistCommits(
       sha: commit.sha,
       message: commit.message,
       author_name: commit.author?.name || "Unknown",
+      author_username: commit.author_username,
       authored_at: commit.author?.date
         ? new Date(commit.author.date)
         : new Date(),
@@ -419,9 +430,7 @@ export async function syncGithubConnection(
     );
   }
 
-  const since = connection.last_synced_sha
-    ? undefined
-    : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const since = connection.last_synced_at?.toISOString();
 
   return fetchAndPersistCommits(
     projectId,
@@ -452,9 +461,15 @@ export async function listGithubCommits(
 
   const commits = await prisma.commits.findMany({
     where: { project_id: projectId },
-    orderBy: { authored_at: "desc" },
-    take: input.limit,
+    orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
+    skip: input.offset,
+    take: input.limit + 1,
   });
 
-  return { commits: commits.map(toCommit) };
+  const hasMore = commits.length > input.limit;
+
+  return {
+    commits: commits.slice(0, input.limit).map(toCommit),
+    has_more: hasMore,
+  };
 }

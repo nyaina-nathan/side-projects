@@ -108,8 +108,6 @@ CREATE TABLE IF NOT EXISTS commits (
     author_username VARCHAR(255),
     authored_at     TIMESTAMPTZ NOT NULL,
     url             TEXT NOT NULL,
-    additions       INTEGER,
-    deletions       INTEGER,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
 
     UNIQUE (project_id, sha)

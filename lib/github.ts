@@ -1,6 +1,5 @@
 // lib/github.ts
 import { App } from '@octokit/app';
-import { Octokit } from '@octokit/rest';
 import { SignJWT, jwtVerify } from 'jose';
 
 export const GH_APP_ID = process.env.GH_APP_ID!;
@@ -33,14 +32,12 @@ export async function generateSignedState(payload: {
 }
 
 export function buildGithubInstallUrl(state: string): string {
+  const baseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
   const url = new URL(
     `https://github.com/apps/${GH_APP_SLUG}/installations/new`
   );
   url.searchParams.append('state', state);
-  url.searchParams.append(
-    'redirect_uri',
-    `${process.env.APP_BASE_URL}/api/github/callback`
-  );
+  url.searchParams.append('redirect_uri', `${baseUrl}/api/github/callback`);
 
   return url.toString();
 }
@@ -127,6 +124,7 @@ export async function fetchCommitsSince(
             email: commit.commit.author?.email ?? '',
             date: commit.commit.author?.date ?? '',
           },
+          author_username: commit.author?.login ?? null,
           html_url: commit.html_url,
         }))
       );
@@ -138,81 +136,5 @@ export async function fetchCommitsSince(
   } catch (error) {
     console.error('Failed to fetch commits:', error);
     throw error;
-  }
-}
-
-export async function getCommitDiff(
-  installationId: number,
-  owner: string,
-  repo: string,
-  sha: string
-) {
-  const octokit = await getGitHubAppInstallationOctokit(installationId);
-
-  try {
-    const response = await octokit.request('GET /repos/{owner}/{repo}/commits/{ref}', {
-      owner,
-      repo,
-      ref: sha,
-    });
-
-    return response.data;
-  } catch (error) {
-    console.error('Failed to fetch commit diff:', error);
-    throw error;
-  }
-}
-
-export async function getREADME(
-  installationId: number,
-  owner: string,
-  repo: string
-) {
-  const octokit = await getGitHubAppInstallationOctokit(installationId);
-
-  try {
-    const response = await octokit.request('GET /repos/{owner}/{repo}/readme', {
-      owner,
-      repo,
-    });
-
-    // Decode base64 content
-    const content = Buffer.from(response.data.content, 'base64').toString(
-      'utf-8'
-    );
-    return content;
-  } catch (error) {
-    // README might not exist, which is fine
-    console.debug('README not found:', error);
-    return null;
-  }
-}
-
-export async function getProjectManifest(
-  installationId: number,
-  owner: string,
-  repo: string,
-  filename: 'package.json' | 'pyproject.toml' = 'package.json'
-) {
-  const octokit = await getGitHubAppInstallationOctokit(installationId);
-
-  try {
-    const response = await octokit.request('GET /repos/{owner}/{repo}/contents/{path}', {
-      owner,
-      repo,
-      path: filename,
-    });
-
-    if (Array.isArray(response.data) || response.data.type !== 'file') {
-      return null;
-    }
-
-    const content = Buffer.from(response.data.content, 'base64').toString(
-      'utf-8'
-    );
-    return content;
-  } catch (error) {
-    console.debug(`${filename} not found:`, error);
-    return null;
   }
 }
