@@ -85,8 +85,6 @@ export const CommitsScalarFieldEnum = {
   author_username: 'author_username',
   authored_at: 'authored_at',
   url: 'url',
-  additions: 'additions',
-  deletions: 'deletions',
   created_at: 'created_at'
 } as const
 

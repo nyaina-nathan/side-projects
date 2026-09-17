@@ -39,12 +39,14 @@ const commits = [
     sha: "a".repeat(40),
     message: "newer",
     author: { name: "Ada", email: "ada@example.com", date: "2026-01-02T00:00:00.000Z" },
+    author_username: "adadev",
     html_url: "https://github.com/adadev/myproject/commit/aaaa",
   },
   {
     sha: "b".repeat(40),
     message: "older",
     author: { name: "Ada", email: "ada@example.com", date: "2026-01-01T00:00:00.000Z" },
+    author_username: "adadev",
     html_url: "https://github.com/adadev/myproject/commit/bbbb",
   },
 ];

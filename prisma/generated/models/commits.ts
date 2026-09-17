@@ -20,20 +20,8 @@ export type commitsModel = runtime.Types.Result.DefaultSelection<Prisma.$commits
 
 export type AggregateCommits = {
   _count: CommitsCountAggregateOutputType | null
-  _avg: CommitsAvgAggregateOutputType | null
-  _sum: CommitsSumAggregateOutputType | null
   _min: CommitsMinAggregateOutputType | null
   _max: CommitsMaxAggregateOutputType | null
-}
-
-export type CommitsAvgAggregateOutputType = {
-  additions: number | null
-  deletions: number | null
-}
-
-export type CommitsSumAggregateOutputType = {
-  additions: number | null
-  deletions: number | null
 }
 
 export type CommitsMinAggregateOutputType = {
@@ -45,8 +33,6 @@ export type CommitsMinAggregateOutputType = {
   author_username: string | null
   authored_at: Date | null
   url: string | null
-  additions: number | null
-  deletions: number | null
   created_at: Date | null
 }
 
@@ -59,8 +45,6 @@ export type CommitsMaxAggregateOutputType = {
   author_username: string | null
   authored_at: Date | null
   url: string | null
-  additions: number | null
-  deletions: number | null
   created_at: Date | null
 }
 
@@ -73,22 +57,10 @@ export type CommitsCountAggregateOutputType = {
   author_username: number
   authored_at: number
   url: number
-  additions: number
-  deletions: number
   created_at: number
   _all: number
 }
 
-
-export type CommitsAvgAggregateInputType = {
-  additions?: true
-  deletions?: true
-}
-
-export type CommitsSumAggregateInputType = {
-  additions?: true
-  deletions?: true
-}
 
 export type CommitsMinAggregateInputType = {
   id?: true
@@ -99,8 +71,6 @@ export type CommitsMinAggregateInputType = {
   author_username?: true
   authored_at?: true
   url?: true
-  additions?: true
-  deletions?: true
   created_at?: true
 }
 
@@ -113,8 +83,6 @@ export type CommitsMaxAggregateInputType = {
   author_username?: true
   authored_at?: true
   url?: true
-  additions?: true
-  deletions?: true
   created_at?: true
 }
 
@@ -127,8 +95,6 @@ export type CommitsCountAggregateInputType = {
   author_username?: true
   authored_at?: true
   url?: true
-  additions?: true
-  deletions?: true
   created_at?: true
   _all?: true
 }
@@ -171,18 +137,6 @@ export type CommitsAggregateArgs<ExtArgs extends runtime.Types.Extensions.Intern
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
-   * Select which fields to average
-  **/
-  _avg?: CommitsAvgAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
-   * Select which fields to sum
-  **/
-  _sum?: CommitsSumAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
    * Select which fields to find the minimum value
   **/
   _min?: CommitsMinAggregateInputType
@@ -213,8 +167,6 @@ export type commitsGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   _count?: CommitsCountAggregateInputType | true
-  _avg?: CommitsAvgAggregateInputType
-  _sum?: CommitsSumAggregateInputType
   _min?: CommitsMinAggregateInputType
   _max?: CommitsMaxAggregateInputType
 }
@@ -228,12 +180,8 @@ export type CommitsGroupByOutputType = {
   author_username: string | null
   authored_at: Date
   url: string
-  additions: number | null
-  deletions: number | null
   created_at: Date
   _count: CommitsCountAggregateOutputType | null
-  _avg: CommitsAvgAggregateOutputType | null
-  _sum: CommitsSumAggregateOutputType | null
   _min: CommitsMinAggregateOutputType | null
   _max: CommitsMaxAggregateOutputType | null
 }
@@ -265,8 +213,6 @@ export type commitsWhereInput = {
   author_username?: Prisma.StringNullableFilter<"commits"> | string | null
   authored_at?: Prisma.DateTimeFilter<"commits"> | Date | string
   url?: Prisma.StringFilter<"commits"> | string
-  additions?: Prisma.IntNullableFilter<"commits"> | number | null
-  deletions?: Prisma.IntNullableFilter<"commits"> | number | null
   created_at?: Prisma.DateTimeFilter<"commits"> | Date | string
   projects?: Prisma.XOR<Prisma.ProjectsScalarRelationFilter, Prisma.projectsWhereInput>
 }
@@ -280,8 +226,6 @@ export type commitsOrderByWithRelationInput = {
   author_username?: Prisma.SortOrderInput | Prisma.SortOrder
   authored_at?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  additions?: Prisma.SortOrderInput | Prisma.SortOrder
-  deletions?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   projects?: Prisma.projectsOrderByWithRelationInput
 }
@@ -299,8 +243,6 @@ export type commitsWhereUniqueInput = Prisma.AtLeast<{
   author_username?: Prisma.StringNullableFilter<"commits"> | string | null
   authored_at?: Prisma.DateTimeFilter<"commits"> | Date | string
   url?: Prisma.StringFilter<"commits"> | string
-  additions?: Prisma.IntNullableFilter<"commits"> | number | null
-  deletions?: Prisma.IntNullableFilter<"commits"> | number | null
   created_at?: Prisma.DateTimeFilter<"commits"> | Date | string
   projects?: Prisma.XOR<Prisma.ProjectsScalarRelationFilter, Prisma.projectsWhereInput>
 }, "id" | "project_id_sha">
@@ -314,14 +256,10 @@ export type commitsOrderByWithAggregationInput = {
   author_username?: Prisma.SortOrderInput | Prisma.SortOrder
   authored_at?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  additions?: Prisma.SortOrderInput | Prisma.SortOrder
-  deletions?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   _count?: Prisma.commitsCountOrderByAggregateInput
-  _avg?: Prisma.commitsAvgOrderByAggregateInput
   _max?: Prisma.commitsMaxOrderByAggregateInput
   _min?: Prisma.commitsMinOrderByAggregateInput
-  _sum?: Prisma.commitsSumOrderByAggregateInput
 }
 
 export type commitsScalarWhereWithAggregatesInput = {
@@ -336,8 +274,6 @@ export type commitsScalarWhereWithAggregatesInput = {
   author_username?: Prisma.StringNullableWithAggregatesFilter<"commits"> | string | null
   authored_at?: Prisma.DateTimeWithAggregatesFilter<"commits"> | Date | string
   url?: Prisma.StringWithAggregatesFilter<"commits"> | string
-  additions?: Prisma.IntNullableWithAggregatesFilter<"commits"> | number | null
-  deletions?: Prisma.IntNullableWithAggregatesFilter<"commits"> | number | null
   created_at?: Prisma.DateTimeWithAggregatesFilter<"commits"> | Date | string
 }
 
@@ -349,8 +285,6 @@ export type commitsCreateInput = {
   author_username?: string | null
   authored_at: Date | string
   url: string
-  additions?: number | null
-  deletions?: number | null
   created_at?: Date | string
   projects: Prisma.projectsCreateNestedOneWithoutCommitsInput
 }
@@ -364,8 +298,6 @@ export type commitsUncheckedCreateInput = {
   author_username?: string | null
   authored_at: Date | string
   url: string
-  additions?: number | null
-  deletions?: number | null
   created_at?: Date | string
 }
 
@@ -377,8 +309,6 @@ export type commitsUpdateInput = {
   author_username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   authored_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  additions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  deletions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   projects?: Prisma.projectsUpdateOneRequiredWithoutCommitsNestedInput
 }
@@ -392,8 +322,6 @@ export type commitsUncheckedUpdateInput = {
   author_username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   authored_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  additions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  deletions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -406,8 +334,6 @@ export type commitsCreateManyInput = {
   author_username?: string | null
   authored_at: Date | string
   url: string
-  additions?: number | null
-  deletions?: number | null
   created_at?: Date | string
 }
 
@@ -419,8 +345,6 @@ export type commitsUpdateManyMutationInput = {
   author_username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   authored_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  additions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  deletions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -433,8 +357,6 @@ export type commitsUncheckedUpdateManyInput = {
   author_username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   authored_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  additions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  deletions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -452,14 +374,7 @@ export type commitsCountOrderByAggregateInput = {
   author_username?: Prisma.SortOrder
   authored_at?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  additions?: Prisma.SortOrder
-  deletions?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
-}
-
-export type commitsAvgOrderByAggregateInput = {
-  additions?: Prisma.SortOrder
-  deletions?: Prisma.SortOrder
 }
 
 export type commitsMaxOrderByAggregateInput = {
@@ -471,8 +386,6 @@ export type commitsMaxOrderByAggregateInput = {
   author_username?: Prisma.SortOrder
   authored_at?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  additions?: Prisma.SortOrder
-  deletions?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
 }
 
@@ -485,14 +398,7 @@ export type commitsMinOrderByAggregateInput = {
   author_username?: Prisma.SortOrder
   authored_at?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  additions?: Prisma.SortOrder
-  deletions?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
-}
-
-export type commitsSumOrderByAggregateInput = {
-  additions?: Prisma.SortOrder
-  deletions?: Prisma.SortOrder
 }
 
 export type CommitsListRelationFilter = {
@@ -515,14 +421,6 @@ export type NullableStringFieldUpdateOperationsInput = {
 
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
-}
-
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
 }
 
 export type commitsCreateNestedManyWithoutProjectsInput = {
@@ -575,8 +473,6 @@ export type commitsCreateWithoutProjectsInput = {
   author_username?: string | null
   authored_at: Date | string
   url: string
-  additions?: number | null
-  deletions?: number | null
   created_at?: Date | string
 }
 
@@ -588,8 +484,6 @@ export type commitsUncheckedCreateWithoutProjectsInput = {
   author_username?: string | null
   authored_at: Date | string
   url: string
-  additions?: number | null
-  deletions?: number | null
   created_at?: Date | string
 }
 
@@ -631,8 +525,6 @@ export type commitsScalarWhereInput = {
   author_username?: Prisma.StringNullableFilter<"commits"> | string | null
   authored_at?: Prisma.DateTimeFilter<"commits"> | Date | string
   url?: Prisma.StringFilter<"commits"> | string
-  additions?: Prisma.IntNullableFilter<"commits"> | number | null
-  deletions?: Prisma.IntNullableFilter<"commits"> | number | null
   created_at?: Prisma.DateTimeFilter<"commits"> | Date | string
 }
 
@@ -644,8 +536,6 @@ export type commitsCreateManyProjectsInput = {
   author_username?: string | null
   authored_at: Date | string
   url: string
-  additions?: number | null
-  deletions?: number | null
   created_at?: Date | string
 }
 
@@ -657,8 +547,6 @@ export type commitsUpdateWithoutProjectsInput = {
   author_username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   authored_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  additions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  deletions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -670,8 +558,6 @@ export type commitsUncheckedUpdateWithoutProjectsInput = {
   author_username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   authored_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  additions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  deletions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -683,8 +569,6 @@ export type commitsUncheckedUpdateManyWithoutProjectsInput = {
   author_username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   authored_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  additions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  deletions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -699,8 +583,6 @@ export type commitsSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   author_username?: boolean
   authored_at?: boolean
   url?: boolean
-  additions?: boolean
-  deletions?: boolean
   created_at?: boolean
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["commits"]>
@@ -714,8 +596,6 @@ export type commitsSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   author_username?: boolean
   authored_at?: boolean
   url?: boolean
-  additions?: boolean
-  deletions?: boolean
   created_at?: boolean
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["commits"]>
@@ -729,8 +609,6 @@ export type commitsSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   author_username?: boolean
   authored_at?: boolean
   url?: boolean
-  additions?: boolean
-  deletions?: boolean
   created_at?: boolean
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["commits"]>
@@ -744,12 +622,10 @@ export type commitsSelectScalar = {
   author_username?: boolean
   authored_at?: boolean
   url?: boolean
-  additions?: boolean
-  deletions?: boolean
   created_at?: boolean
 }
 
-export type commitsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "project_id" | "sha" | "message" | "author_name" | "author_username" | "authored_at" | "url" | "additions" | "deletions" | "created_at", ExtArgs["result"]["commits"]>
+export type commitsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "project_id" | "sha" | "message" | "author_name" | "author_username" | "authored_at" | "url" | "created_at", ExtArgs["result"]["commits"]>
 export type commitsInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }
@@ -774,8 +650,6 @@ export type $commitsPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     author_username: string | null
     authored_at: Date
     url: string
-    additions: number | null
-    deletions: number | null
     created_at: Date
   }, ExtArgs["result"]["commits"]>
   composites: {}
@@ -1209,8 +1083,6 @@ export interface commitsFieldRefs {
   readonly author_username: Prisma.FieldRef<"commits", 'String'>
   readonly authored_at: Prisma.FieldRef<"commits", 'DateTime'>
   readonly url: Prisma.FieldRef<"commits", 'String'>
-  readonly additions: Prisma.FieldRef<"commits", 'Int'>
-  readonly deletions: Prisma.FieldRef<"commits", 'Int'>
   readonly created_at: Prisma.FieldRef<"commits", 'DateTime'>
 }
     

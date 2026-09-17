@@ -1,9 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as githubCallback } from "@/app/api/github/callback/route";
-import { generateSignedState } from "@/lib/github";
+import { generateSignedState, listInstallationRepos } from "@/lib/github";
 import { prisma } from "@/lib/prisma";
 import { truncateAll } from "./db";
 import { getRequest, registerUser } from "./helpers";
+
+vi.mock("@/lib/github", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/github")>();
+  return { ...actual, listInstallationRepos: vi.fn() };
+});
+
+const mockListRepos = vi.mocked(listInstallationRepos);
 
 function callbackUrl(installationId: string, state: string) {
   return `/api/github/callback?installation_id=${installationId}&state=${encodeURIComponent(
@@ -18,6 +25,7 @@ function expectHomeRedirect(response: Response) {
 
 beforeEach(async () => {
   await truncateAll();
+  mockListRepos.mockReset();
 });
 
 describe("GET /api/github/callback", () => {
@@ -63,15 +71,31 @@ describe("GET /api/github/callback", () => {
     expect(stored?.github_installation_id).toBeNull();
   });
 
-  it("stores the installation on the user and redirects home on success", async () => {
+  it("does not store anything when the installation is not accessible", async () => {
     const user = await registerUser();
     const state = await generateSignedState({ userId: user.id });
+    mockListRepos.mockRejectedValue(new Error("not found"));
 
     const response = await githubCallback(
       getRequest(callbackUrl("123456", state), user.accessCookie),
     );
 
     expectHomeRedirect(response);
+    const stored = await prisma.users.findUnique({ where: { id: user.id } });
+    expect(stored?.github_installation_id).toBeNull();
+  });
+
+  it("verifies the installation, stores it on the user, and redirects home", async () => {
+    const user = await registerUser();
+    const state = await generateSignedState({ userId: user.id });
+    mockListRepos.mockResolvedValue([]);
+
+    const response = await githubCallback(
+      getRequest(callbackUrl("123456", state), user.accessCookie),
+    );
+
+    expectHomeRedirect(response);
+    expect(mockListRepos).toHaveBeenCalledWith(123456);
 
     const stored = await prisma.users.findUnique({ where: { id: user.id } });
     expect(stored?.github_installation_id).toBe("123456");
