@@ -90,13 +90,12 @@ CREATE TABLE IF NOT EXISTS github_connections (
     default_branch      VARCHAR(255) NOT NULL DEFAULT 'main',
     last_synced_sha     VARCHAR(255),
     last_synced_at      TIMESTAMPTZ,
-    connected_by_user_id UUID NOT NULL REFERENCES users(id),
     connected_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     status              VARCHAR(20) NOT NULL DEFAULT 'active'
                          CHECK (status IN ('active', 'revoked', 'error'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_github_connections_connected_by_user_id ON github_connections(connected_by_user_id);
+CREATE INDEX IF NOT EXISTS idx_github_connections_id_user ON github_connections(id_user);
 -- ============================================================
 -- commits (synced from the project's GitHub connection)
 -- ============================================================

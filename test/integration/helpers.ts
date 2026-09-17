@@ -114,7 +114,6 @@ export async function createGithubConnection(
     data: {
       project_id: projectId,
       id_user: userId,
-      connected_by_user_id: userId,
       repo_owner: "adadev",
       repo_name: "myproject",
       default_branch: "main",

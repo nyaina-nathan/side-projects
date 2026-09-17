@@ -294,6 +294,20 @@ Current connection status for a project.
 
 ---
 
+### `POST /api/projects/{project_id}/github-connection`
+Connects one of the user's authorized repositories (from `GET /api/github/repos`) to the project. Verifies the repository belongs to the user's GitHub installation, then creates or updates the project's `github_connections` row (`id_user` is the connection owner). Reconnecting a different repo resets the sync cursor.
+
+**Request body**
+```json
+{ "repo_full_name": "adadev/myproject" }
+```
+
+**Response `201`** — the project's connection status (same shape as the GET above).
+
+**Errors:** `409` the user has no GitHub installation or the repo is not authorized, `502` GitHub authentication failed.
+
+---
+
 ### `POST /api/github/installation-url`
 Generates the GitHub App install/authorize URL for the frontend to redirect the user to. Encodes `user_id` into a signed `state` param so the callback can associate the installation with the right user.
 

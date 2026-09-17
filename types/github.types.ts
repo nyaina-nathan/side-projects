@@ -39,6 +39,10 @@ export type GithubRepoList = {
   repos: GithubRepo[];
 };
 
+export type ConnectGithubRepoInput = {
+  repo_full_name: string;
+};
+
 export type GithubCallbackQuery = {
   installation_id: number;
   state: string;

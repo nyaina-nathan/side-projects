@@ -11,6 +11,7 @@ import { findOwnedProject } from "@/services/project.services";
 import type {
   Commit,
   CommitList,
+  ConnectGithubRepoInput,
   GithubCallbackQuery,
   GithubConnectionStatus,
   GithubRepo,
@@ -190,6 +191,74 @@ export async function listGithubRepos(
   }
 }
 
+export async function connectGithubRepo(
+  userId: string,
+  projectId: string,
+  input: ConnectGithubRepoInput,
+): Promise<GithubConnectionStatus> {
+  await findOwnedProject(userId, projectId);
+
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+    select: { github_installation_id: true },
+  });
+
+  if (!user?.github_installation_id) {
+    throw conflict(
+      "No GitHub installation for this user. Connect GitHub first.",
+      "github",
+    );
+  }
+
+  let repos: Awaited<ReturnType<typeof listInstallationRepos>>;
+
+  try {
+    repos = await listInstallationRepos(
+      Number(user.github_installation_id),
+    );
+  } catch {
+    throw new AppError(
+      "Bad Gateway",
+      502,
+      "Failed to authenticate with GitHub",
+      "github",
+    );
+  }
+
+  const repo = repos.find((candidate) => candidate.full_name === input.repo_full_name);
+
+  if (!repo) {
+    throw conflict(
+      "Repository is not authorized for this installation",
+      "github",
+    );
+  }
+
+  const connection = await prisma.github_connections.upsert({
+    where: { project_id: projectId },
+    create: {
+      project_id: projectId,
+      id_user: userId,
+      repo_owner: repo.owner.login,
+      repo_name: repo.name,
+      default_branch: repo.default_branch,
+      status: "active",
+    },
+    update: {
+      id_user: userId,
+      repo_owner: repo.owner.login,
+      repo_name: repo.name,
+      default_branch: repo.default_branch,
+      status: "active",
+      last_synced_sha: null,
+      last_synced_at: null,
+      connected_at: new Date(),
+    },
+  });
+
+  return toGithubConnectionStatus(connection);
+}
+
 async function githubSyncError(
   error: unknown,
   connectionId: string,
@@ -243,7 +312,7 @@ export async function syncGithubConnection(
   }
 
   const owner = await prisma.users.findUnique({
-    where: { id: connection.connected_by_user_id },
+    where: { id: connection.id_user },
     select: { github_installation_id: true },
   });
 

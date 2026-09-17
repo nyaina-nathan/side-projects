@@ -34,6 +34,7 @@ vi.mock("@/lib/github", () => githubMock);
 
 import {
   completeGithubInstallation,
+  connectGithubRepo,
   createGithubInstallUrl,
   deleteGithubConnection,
   getGithubConnection,
@@ -42,6 +43,7 @@ import {
   syncGithubConnection,
 } from "@/services/github.services";
 import {
+  validateConnectGithubRepo,
   validateGithubCallbackQuery,
   validateListCommits,
 } from "@/validators/github.validators";
@@ -68,7 +70,6 @@ const connectionRow = {
   status: "active",
   last_synced_sha: null,
   last_synced_at: null,
-  connected_by_user_id: USER_ID,
   connected_at: new Date("2026-01-01T00:00:00.000Z"),
 };
 
@@ -303,6 +304,120 @@ describe("listGithubRepos", () => {
 
     await expect(listGithubRepos(USER_ID)).rejects.toMatchObject({
       status: 502,
+    });
+  });
+});
+
+describe("connectGithubRepo", () => {
+  const input = { repo_full_name: "adadev/myproject" };
+  const repos = [
+    {
+      id: 1,
+      name: "myproject",
+      full_name: "adadev/myproject",
+      owner: { login: "adadev" },
+      private: false,
+      default_branch: "main",
+      html_url: "https://github.com/adadev/myproject",
+      description: null,
+      updated_at: null,
+    },
+  ];
+
+  it("throws 404 when the project does not exist", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(null);
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("throws 403 when the project belongs to another user", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue({
+      ...projectRow,
+      user_id: "someone-else",
+    });
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("throws 409 when the user has no GitHub installation", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: null,
+    });
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("throws 502 when GitHub authentication fails", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockRejectedValue(new Error("nope"));
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 502 });
+  });
+
+  it("throws 409 when the repository is not authorized", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockResolvedValue([
+      { ...repos[0], full_name: "other/repo" },
+    ]);
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("upserts the connection and returns the status", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockResolvedValue(repos);
+    prismaMock.github_connections.upsert.mockResolvedValue(connectionRow);
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).resolves.toMatchObject({
+      connected: true,
+      repo_owner: "adadev",
+      repo_name: "myproject",
+      default_branch: "main",
+      status: "active",
+    });
+
+    expect(githubMock.listInstallationRepos).toHaveBeenCalledWith(123456);
+    expect(prismaMock.github_connections.upsert).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+      create: {
+        project_id: PROJECT_ID,
+        id_user: USER_ID,
+        repo_owner: "adadev",
+        repo_name: "myproject",
+        default_branch: "main",
+        status: "active",
+      },
+      update: expect.objectContaining({
+        id_user: USER_ID,
+        repo_owner: "adadev",
+        repo_name: "myproject",
+        default_branch: "main",
+        status: "active",
+        last_synced_sha: null,
+        last_synced_at: null,
+      }),
     });
   });
 });
@@ -558,6 +673,21 @@ describe("listGithubCommits", () => {
         },
       ],
     });
+  });
+});
+
+describe("validateConnectGithubRepo", () => {
+  it("accepts an owner/name repository", () => {
+    expect(
+      validateConnectGithubRepo({ repo_full_name: "adadev/myproject" }),
+    ).toEqual({ repo_full_name: "adadev/myproject" });
+  });
+
+  it("throws 422 for a malformed repository name", () => {
+    expect(
+      getError(() => validateConnectGithubRepo({ repo_full_name: "myproject" }))
+        .status,
+    ).toBe(422);
   });
 });
 
