@@ -14,6 +14,7 @@ const prismaMock = vi.hoisted(() => ({
   commits: {
     findMany: vi.fn(),
     createMany: vi.fn(),
+    deleteMany: vi.fn(),
   },
   users: {
     findUnique: vi.fn(),
@@ -380,13 +381,44 @@ describe("connectGithubRepo", () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 
-  it("upserts the connection and returns the status", async () => {
+  const commits = [
+    {
+      sha: "a".repeat(40),
+      message: "newer",
+      author: {
+        name: "Ada",
+        email: "ada@example.com",
+        date: "2026-01-02T00:00:00.000Z",
+      },
+      html_url: "https://github.com/adadev/myproject/commit/aaaa",
+    },
+    {
+      sha: "b".repeat(40),
+      message: "older",
+      author: {
+        name: "Ada",
+        email: "ada@example.com",
+        date: "2026-01-01T00:00:00.000Z",
+      },
+      html_url: "https://github.com/adadev/myproject/commit/bbbb",
+    },
+  ];
+
+  function mockConnectDeps(existing: unknown = null) {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
     githubMock.listInstallationRepos.mockResolvedValue(repos);
+    prismaMock.github_connections.findUnique.mockResolvedValue(existing);
     prismaMock.github_connections.upsert.mockResolvedValue(connectionRow);
+    githubMock.fetchCommitsSince.mockResolvedValue(commits);
+    prismaMock.commits.createMany.mockResolvedValue({ count: 2 });
+    prismaMock.github_connections.update.mockResolvedValue(connectionRow);
+  }
+
+  it("upserts the connection, runs a full sync, and returns the status", async () => {
+    mockConnectDeps();
 
     await expect(
       connectGithubRepo(USER_ID, PROJECT_ID, input),
@@ -396,9 +428,38 @@ describe("connectGithubRepo", () => {
       repo_name: "myproject",
       default_branch: "main",
       status: "active",
+      last_synced_sha: commits[0].sha,
     });
 
     expect(githubMock.listInstallationRepos).toHaveBeenCalledWith(123456);
+    expect(githubMock.fetchCommitsSince).toHaveBeenCalledWith(
+      123456,
+      "adadev",
+      "myproject",
+      undefined,
+    );
+    expect(prismaMock.commits.deleteMany).not.toHaveBeenCalled();
+    expect(prismaMock.commits.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          project_id: PROJECT_ID,
+          sha: commits[0].sha,
+          message: "newer",
+          author_name: "Ada",
+          authored_at: new Date("2026-01-02T00:00:00.000Z"),
+          url: "https://github.com/adadev/myproject/commit/aaaa",
+        },
+        {
+          project_id: PROJECT_ID,
+          sha: commits[1].sha,
+          message: "older",
+          author_name: "Ada",
+          authored_at: new Date("2026-01-01T00:00:00.000Z"),
+          url: "https://github.com/adadev/myproject/commit/bbbb",
+        },
+      ],
+      skipDuplicates: true,
+    });
     expect(prismaMock.github_connections.upsert).toHaveBeenCalledWith({
       where: { project_id: PROJECT_ID },
       create: {
@@ -419,6 +480,28 @@ describe("connectGithubRepo", () => {
         last_synced_at: null,
       }),
     });
+  });
+
+  it("clears existing commits when switching repositories", async () => {
+    mockConnectDeps({
+      ...connectionRow,
+      repo_owner: "other",
+      repo_name: "oldrepo",
+    });
+
+    await connectGithubRepo(USER_ID, PROJECT_ID, input);
+
+    expect(prismaMock.commits.deleteMany).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+    });
+  });
+
+  it("keeps existing commits when reconnecting the same repository", async () => {
+    mockConnectDeps(connectionRow);
+
+    await connectGithubRepo(USER_ID, PROJECT_ID, input);
+
+    expect(prismaMock.commits.deleteMany).not.toHaveBeenCalled();
   });
 });
 

@@ -295,7 +295,7 @@ Current connection status for a project.
 ---
 
 ### `POST /api/projects/{project_id}/github-connection`
-Connects one of the user's authorized repositories (from `GET /api/github/repos`) to the project. Verifies the repository belongs to the user's GitHub installation, then creates or updates the project's `github_connections` row (`id_user` is the connection owner). Reconnecting a different repo resets the sync cursor.
+Connects one of the user's authorized repositories (from `GET /api/github/repos`) to the project. Verifies the repository belongs to the user's GitHub installation, then creates or updates the project's `github_connections` row (`id_user` is the connection owner). Switching to a different repository clears the project's previously synced commits, then the full commit history is fetched and stored immediately.
 
 **Request body**
 ```json

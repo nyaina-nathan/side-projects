@@ -32,6 +32,15 @@ type GithubConnectionRecord = {
   connected_at: Date;
 };
 
+type SyncableConnection = {
+  id: string;
+  repo_owner: string;
+  repo_name: string;
+  status: string;
+  last_synced_sha: string | null;
+  last_synced_at: Date | null;
+};
+
 function toGithubConnectionStatus(
   connection: GithubConnectionRecord,
 ): GithubConnectionStatus {
@@ -191,6 +200,68 @@ export async function listGithubRepos(
   }
 }
 
+async function fetchAndPersistCommits(
+  projectId: string,
+  connection: SyncableConnection,
+  installationId: string,
+  since: string | undefined,
+): Promise<SyncResult> {
+  let commits: Awaited<ReturnType<typeof fetchCommitsSince>>;
+
+  try {
+    commits = await fetchCommitsSince(
+      Number(installationId),
+      connection.repo_owner,
+      connection.repo_name,
+      since,
+    );
+  } catch (error) {
+    throw await githubSyncError(error, connection.id);
+  }
+
+  if (commits.length === 0) {
+    return {
+      new_commits: 0,
+      last_synced_sha: connection.last_synced_sha,
+      last_synced_at: connection.last_synced_at
+        ? connection.last_synced_at.toISOString()
+        : null,
+    };
+  }
+
+  const { count: newCommits } = await prisma.commits.createMany({
+    data: commits.map((commit) => ({
+      project_id: projectId,
+      sha: commit.sha,
+      message: commit.message,
+      author_name: commit.author?.name || "Unknown",
+      authored_at: commit.author?.date
+        ? new Date(commit.author.date)
+        : new Date(),
+      url: commit.html_url,
+    })),
+    skipDuplicates: true,
+  });
+
+  const latestSha = commits[0].sha;
+  const now = new Date();
+
+  await prisma.github_connections.update({
+    where: { project_id: projectId },
+    data: {
+      last_synced_sha: latestSha,
+      last_synced_at: now,
+      status: "active",
+    },
+  });
+
+  return {
+    new_commits: newCommits,
+    last_synced_sha: latestSha,
+    last_synced_at: now.toISOString(),
+  };
+}
+
 export async function connectGithubRepo(
   userId: string,
   projectId: string,
@@ -234,6 +305,19 @@ export async function connectGithubRepo(
     );
   }
 
+  const existing = await prisma.github_connections.findUnique({
+    where: { project_id: projectId },
+  });
+
+  const repoSwitched =
+    existing !== null &&
+    (existing.repo_owner !== repo.owner.login ||
+      existing.repo_name !== repo.name);
+
+  if (repoSwitched) {
+    await prisma.commits.deleteMany({ where: { project_id: projectId } });
+  }
+
   const connection = await prisma.github_connections.upsert({
     where: { project_id: projectId },
     create: {
@@ -256,7 +340,19 @@ export async function connectGithubRepo(
     },
   });
 
-  return toGithubConnectionStatus(connection);
+  const sync = await fetchAndPersistCommits(
+    projectId,
+    connection,
+    user.github_installation_id,
+    undefined,
+  );
+
+  return toGithubConnectionStatus({
+    ...connection,
+    last_synced_sha: sync.last_synced_sha,
+    last_synced_at: sync.last_synced_at ? new Date(sync.last_synced_at) : null,
+    status: "active",
+  });
 }
 
 async function githubSyncError(
@@ -327,60 +423,12 @@ export async function syncGithubConnection(
     ? undefined
     : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  let commits: Awaited<ReturnType<typeof fetchCommitsSince>>;
-
-  try {
-    commits = await fetchCommitsSince(
-      Number(owner.github_installation_id),
-      connection.repo_owner,
-      connection.repo_name,
-      since,
-    );
-  } catch (error) {
-    throw await githubSyncError(error, connection.id);
-  }
-
-  if (commits.length === 0) {
-    return {
-      new_commits: 0,
-      last_synced_sha: connection.last_synced_sha,
-      last_synced_at: connection.last_synced_at
-        ? connection.last_synced_at.toISOString()
-        : null,
-    };
-  }
-
-  const { count: newCommits } = await prisma.commits.createMany({
-    data: commits.map((commit) => ({
-      project_id: projectId,
-      sha: commit.sha,
-      message: commit.message,
-      author_name: commit.author?.name || "Unknown",
-      authored_at: commit.author?.date
-        ? new Date(commit.author.date)
-        : new Date(),
-      url: commit.html_url,
-    })),
-    skipDuplicates: true,
-  });
-
-  const latestSha = commits[0].sha;
-  const now = new Date();
-
-  await prisma.github_connections.update({
-    where: { project_id: projectId },
-    data: {
-      last_synced_sha: latestSha,
-      last_synced_at: now,
-      status: "active",
-    },
-  });
-
-  return {
-    new_commits: newCommits,
-    last_synced_sha: latestSha,
-    last_synced_at: now.toISOString(),
-  };
+  return fetchAndPersistCommits(
+    projectId,
+    connection,
+    owner.github_installation_id,
+    since,
+  );
 }
 
 export async function listGithubCommits(
