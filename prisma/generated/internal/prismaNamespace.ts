@@ -1000,7 +1000,6 @@ export type CommitsScalarFieldEnum = (typeof CommitsScalarFieldEnum)[keyof typeo
 export const Github_connectionsScalarFieldEnum = {
   id: 'id',
   project_id: 'project_id',
-  installation_id: 'installation_id',
   repo_owner: 'repo_owner',
   repo_name: 'repo_name',
   default_branch: 'default_branch',
@@ -1008,7 +1007,8 @@ export const Github_connectionsScalarFieldEnum = {
   last_synced_at: 'last_synced_at',
   connected_by_user_id: 'connected_by_user_id',
   connected_at: 'connected_at',
-  status: 'status'
+  status: 'status',
+  id_user: 'id_user'
 } as const
 
 export type Github_connectionsScalarFieldEnum = (typeof Github_connectionsScalarFieldEnum)[keyof typeof Github_connectionsScalarFieldEnum]
