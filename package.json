@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "lint:api": "redocly lint docs/v1/openapi.yaml",
+    "lint:api": "redocly lint docs/v1/docs/openapi.yaml",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:all": "vitest run --config vitest.all.config.mts",
