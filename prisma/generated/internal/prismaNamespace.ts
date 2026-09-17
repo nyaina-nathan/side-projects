@@ -1066,7 +1066,9 @@ export const UsersScalarFieldEnum = {
   username: 'username',
   password_hash: 'password_hash',
   created_at: 'created_at',
-  updated_at: 'updated_at'
+  updated_at: 'updated_at',
+  github_installation_id: 'github_installation_id',
+  github_connected_at: 'github_connected_at'
 } as const
 
 export type UsersScalarFieldEnum = (typeof UsersScalarFieldEnum)[keyof typeof UsersScalarFieldEnum]
