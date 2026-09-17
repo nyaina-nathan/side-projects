@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Side Projects - Home</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: #f5f5f5;
+      padding: 40px 20px;
+      line-height: 1.6;
+      color: #333;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    /* =============== USER HEADER =============== */
+    .user-header {
+      background: linear-gradient(135deg, #e8f4f8 0%, #fff4e6 100%);
+      border: 3px solid #333;
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 48px;
+      display: flex;
+      gap: 32px;
+      align-items: flex-start;
+    }
+
+    .user-avatar-placeholder {
+      width: 120px;
+      height: 120px;
+      background: #ffd700;
+      border: 3px solid #333;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .user-info h1 {
+      font-family: 'Limelight', serif;
+      font-size: 32px;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .user-info p {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 20px;
+      font-style: italic;
+      display: none; /* Hidden until bio is added */
+    }
+
+    .user-info p.placeholder {
+      display: block;
+      color: #999;
+    }
+
+    /* =============== STATS SECTION =============== */
+    .stats-section {
+      background: #fff;
+      border: 3px solid #333;
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 48px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 24px;
+    }
+
+    .stat-card {
+      background: #f9f9f9;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .stat-card.highlight {
+      background: #fffbeb;
+      border: 2px solid #fbbf24;
+    }
+
+    .stat-value {
+      font-size: 36px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stats-placeholder {
+      grid-column: 1 / -1;
+      padding: 40px;
+      text-align: center;
+      color: #999;
+      background: #fafafa;
+      border: 2px dashed #ddd;
+      border-radius: 8px;
+    }
+
+    /* =============== PROJECTS SECTION =============== */
+    .projects-section {
+      margin-bottom: 48px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .section-header h2 {
+      font-family: 'Limelight', serif;
+      font-size: 24px;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-create {
+      background: #333;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-create:hover {
+      background: #555;
+    }
+
+    .projects-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    /* =============== PROJECT CARD =============== */
+    .project-card {
+      background: #fff;
+      border: 3px solid #333;
+      border-radius: 12px;
+      padding: 24px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+    }
+
+    .project-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    .project-card.github-connected::before {
+      content: "🐙";
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 20px;
+    }
+
+    .project-card {
+      position: relative;
+    }
+
+    .project-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+    }
+
+    .project-description {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .project-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #999;
+      margin-bottom: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #eee;
+    }
+
+    .project-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-small {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: #f9f9f9;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      transition: background 0.2s;
+    }
+
+    .btn-small:hover {
+      background: #f0f0f0;
+    }
+
+    .btn-small.delete {
+      color: #d32f2f;
+      border-color: #d32f2f;
+    }
+
+    .btn-small.delete:hover {
+      background: #ffebee;
+    }
+
+    /* =============== EMPTY STATE =============== */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      background: #f9f9f9;
+      border: 2px dashed #ddd;
+      border-radius: 12px;
+    }
+
+    .empty-state h3 {
+      font-size: 20px;
+      margin-bottom: 12px;
+      color: #333;
+    }
+
+    .empty-state p {
+      color: #999;
+      margin-bottom: 24px;
+    }
+
+    /* =============== UTILITIES =============== */
+    @media (max-width: 768px) {
+      .user-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .projects-list {
+        grid-template-columns: 1fr;
+      }
+
+      .section-header {
+        flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+      }
+
+      .btn-create {
+        width: 100%;
+      }
+    }
+
+    /* Fallback for Limelight if not loaded */
+    @font-face {
+      font-family: 'Limelight';
+      src: url('https://fonts.googleapis.com/css2?family=Limelight&display=swap');
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- USER HEADER -->
+    <section class="user-header">
+      <div class="user-avatar-placeholder">NA</div>
+      <div class="user-info">
+        <h1>Nyaina Nathan</h1>
+        <p class="placeholder">[Bio goes here — e.g., "Building side projects at 3 AM"]</p>
+      </div>
+    </section>
+
+    <!-- STATS SECTION -->
+    <section class="stats-section">
+      <div class="stats-placeholder">
+        📊 Stats go here: total commits, most worked project, project count
+      </div>
+    </section>
+
+    <!-- PROJECTS SECTION -->
+    <section class="projects-section">
+      <div class="section-header">
+        <h2>Your Projects</h2>
+        <button class="btn-create">+ New Project</button>
+      </div>
+
+      <div class="projects-list">
+        <!-- Project Card 1 -->
+        <div class="project-card github-connected">
+          <div class="project-title">study-buddy</div>
+          <div class="project-description">
+            A tool to help devs manage their study sessions and track learning progress across multiple languages.
+          </div>
+          <div class="project-meta">
+            <span>Created: Sep 14, 2026</span>
+            <span>12 commits</span>
+          </div>
+          <div class="project-actions">
+            <button class="btn-small">Edit</button>
+            <button class="btn-small delete">Delete</button>
+          </div>
+        </div>
+
+        <!-- Project Card 2 -->
+        <div class="project-card">
+          <div class="project-title">design-system</div>
+          <div class="project-description">
+            Personal component library and design tokens for rapid prototyping of side projects.
+          </div>
+          <div class="project-meta">
+            <span>Created: Aug 22, 2026</span>
+            <span>34 commits</span>
+          </div>
+          <div class="project-actions">
+            <button class="btn-small">Edit</button>
+            <button class="btn-small delete">Delete</button>
+          </div>
+        </div>
+
+        <!-- Project Card 3 -->
+        <div class="project-card github-connected">
+          <div class="project-title">cli-tool</div>
+          <div class="project-description">
+            Command-line utility for automating repetitive dev tasks. Paused for 3 months.
+          </div>
+          <div class="project-meta">
+            <span>Created: May 10, 2026</span>
+            <span>67 commits</span>
+          </div>
+          <div class="project-actions">
+            <button class="btn-small">Edit</button>
+            <button class="btn-small delete">Delete</button>
+          </div>
+        </div>
+
+        <!-- Project Card 4 -->
+        <div class="project-card">
+          <div class="project-title">api-wrapper</div>
+          <div class="project-description">
+            Lightweight Node.js wrapper around a third-party REST API. Barely started.
+          </div>
+          <div class="project-meta">
+            <span>Created: Sep 1, 2026</span>
+            <span>3 commits</span>
+          </div>
+          <div class="project-actions">
+            <button class="btn-small">Edit</button>
+            <button class="btn-small delete">Delete</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>
