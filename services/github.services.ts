@@ -352,8 +352,6 @@ export async function connectGithubRepo(
     existing.repo_owner === repo.owner.login &&
     existing.repo_name === repo.name;
 
-    console.log(projectId + " ,,, project id")
-
   const connection = await prisma.github_connections.upsert({
     where: { project_id: projectId },
     create: {

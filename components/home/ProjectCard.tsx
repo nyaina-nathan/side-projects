@@ -1,4 +1,5 @@
 import { GithubBadge } from "@/components/home/GithubBadge";
+import { ProjectCardActions } from "@/components/projects/ProjectCardActions";
 import { formatDate } from "@/lib/format";
 import type { HomeProject } from "@/types/home.types";
 
@@ -24,20 +25,7 @@ export function ProjectCard({ project }: { project: HomeProject }) {
         </span>
       </div>
 
-      <div className="mt-4 flex gap-2">
-        <button
-          type="button"
-          className="flex-1 border border-neutral-300 bg-neutral-50 px-3 py-2 text-xs font-bold uppercase tracking-[0.14em] text-neutral-700 transition hover:bg-neutral-100"
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          className="flex-1 border border-red-300 bg-red-50 px-3 py-2 text-xs font-bold uppercase tracking-[0.14em] text-red-700 transition hover:bg-red-100"
-        >
-          Delete
-        </button>
-      </div>
+      <ProjectCardActions project={project} />
     </article>
   );
 }

@@ -18,6 +18,14 @@ export type ConnectRepoResult =
   | { ok: true; connection: GithubConnectionStatus }
   | { ok: false; status: number; message: string };
 
+export type GithubConnectionResult =
+  | { ok: true; connection: GithubConnectionStatus }
+  | { ok: false; status: number; message: string };
+
+export type DisconnectRepoResult =
+  | { ok: true }
+  | { ok: false; status: number; message: string };
+
 async function readErrorMessage(response: Response): Promise<string> {
   const data = (await response.json().catch(() => undefined)) as
     | { error?: { message?: string } }
@@ -108,6 +116,63 @@ export async function connectGithubRepo(
       ok: true,
       connection: (await response.json()) as GithubConnectionStatus,
     };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      message: "Network error. Please try again.",
+    };
+  }
+}
+
+export async function getGithubConnection(
+  projectId: string,
+): Promise<GithubConnectionResult> {
+  try {
+    const response = await fetch(
+      `/api/projects/${projectId}/github-connection`,
+      { credentials: "include" },
+    );
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        message: await readErrorMessage(response),
+      };
+    }
+
+    return {
+      ok: true,
+      connection: (await response.json()) as GithubConnectionStatus,
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      message: "Network error. Please try again.",
+    };
+  }
+}
+
+export async function disconnectGithubRepo(
+  projectId: string,
+): Promise<DisconnectRepoResult> {
+  try {
+    const response = await fetch(
+      `/api/projects/${projectId}/github-connection`,
+      { method: "DELETE", credentials: "include" },
+    );
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        message: await readErrorMessage(response),
+      };
+    }
+
+    return { ok: true };
   } catch {
     return {
       ok: false,
