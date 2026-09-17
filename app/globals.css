@@ -1,1 +1,19 @@
 @import "tailwindcss";
+
+@theme inline {
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-limelight), ui-serif, Georgia, serif;
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(0 0 0 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+::selection {
+  background-color: var(--color-neutral-900);
+  color: var(--color-neutral-50);
+}

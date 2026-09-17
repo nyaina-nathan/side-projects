@@ -7,7 +7,7 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-svh flex-1 flex-col bg-neutral-100">
+    <div className="flex min-h-svh flex-1 flex-col bg-neutral-100 bg-grid p-4 sm:p-8">
       <AuthCard>
         <AuthInfoPanel />
         {children}

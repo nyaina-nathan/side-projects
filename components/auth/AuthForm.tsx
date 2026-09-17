@@ -114,17 +114,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center p-8 sm:p-10 lg:p-16">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-        <div className="flex flex-col gap-1 text-center">
-          <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">
-            {isSignup ? "Join Us" : "Welcome back"}
-          </h2>
-          <p className="text-sm text-neutral-500">
-            {isSignup
-              ? "Create an account to get started."
-              : "Log in to continue to your projects."}
-          </p>
+    <div className="flex flex-1 flex-col justify-center p-8 sm:p-10 lg:p-14">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-8">
+        <div className="flex flex-col gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-neutral-400">
+            {isSignup ? "// create account" : "// authenticate"}
+          </span>
+          <div className="flex flex-col gap-2">
+            <h2 className="font-display text-3xl leading-none text-neutral-900">
+              {isSignup ? "Join Us" : "Welcome back"}
+            </h2>
+            <p className="text-sm leading-relaxed text-neutral-500">
+              {isSignup
+                ? "Create an account to get started."
+                : "Log in to continue to your projects."}
+            </p>
+          </div>
         </div>
 
         <form
@@ -135,7 +140,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           {formError ? (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+              className="border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
             >
               {formError}
             </div>
@@ -192,11 +197,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           <AuthSubmitButton pending={pending}>Continue</AuthSubmitButton>
         </form>
 
-        <p className="text-center text-xs text-neutral-500">
+        <p className="text-xs text-neutral-500">
           {isSignup ? "Already have an account? " : "Don't have an account? "}
           <Link
             href={isSignup ? "/login" : "/register"}
-            className="font-medium text-neutral-900 underline underline-offset-2 transition hover:text-neutral-700"
+            className="font-bold text-neutral-900 uppercase tracking-[0.14em] underline decoration-1 underline-offset-4 transition hover:text-neutral-400"
           >
             {isSignup ? "Log in" : "Sign up"}
           </Link>

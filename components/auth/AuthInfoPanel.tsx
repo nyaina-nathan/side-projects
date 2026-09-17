@@ -3,17 +3,17 @@ import { FeatureCard } from "@/components/auth/FeatureCard";
 
 const FEATURES = [
   {
-    marker: "1",
+    marker: "01",
     title: "Track your projects",
     description: "Placeholder text describing this feature in a sentence or two.",
   },
   {
-    marker: "2",
+    marker: "02",
     title: "Follow every commit",
     description: "Placeholder text describing this feature in a sentence or two.",
   },
   {
-    marker: "3",
+    marker: "03",
     title: "Capture your notes",
     description: "Placeholder text describing this feature in a sentence or two.",
   },
@@ -21,16 +21,16 @@ const FEATURES = [
 
 export function AuthInfoPanel() {
   return (
-    <div className="flex flex-1 border-b border-neutral-200 bg-neutral-50 p-8 sm:p-10 lg:border-r lg:border-b-0 lg:p-16">
-      <div className="mx-auto flex w-full max-w-2xl flex-col justify-between gap-10">
+    <div className="flex flex-1 border-b border-neutral-900 bg-neutral-50 p-8 sm:p-10 lg:border-r lg:border-b-0 lg:p-14">
+      <div className="mx-auto flex w-full max-w-2xl flex-col justify-between gap-12">
         <Brand />
 
         <div className="flex flex-col gap-5">
-          <span className="w-fit rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200">
-            Join Us to Build 👷‍♀️
+          <span className="w-fit border border-neutral-900 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-neutral-900">
+            Join us to build
           </span>
-          <div className="flex flex-col gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight text-neutral-900 sm:text-4xl">
+          <div className="flex flex-col gap-4">
+            <h1 className="font-display text-4xl leading-[1.05] text-neutral-900 sm:text-5xl">
               Start your Journey
             </h1>
             <p className="max-w-md text-sm leading-relaxed text-neutral-500">
