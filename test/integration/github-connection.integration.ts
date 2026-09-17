@@ -5,7 +5,6 @@ import {
   GET as getConnection,
 } from "@/app/api/projects/[project_id]/github-connection/route";
 import { GET as listCommits } from "@/app/api/projects/[project_id]/github-connection/commits/route";
-import { POST as createInstallUrl } from "@/app/api/projects/[project_id]/github-connection/install-url/route";
 import { prisma } from "@/lib/prisma";
 import { truncateAll } from "./db";
 import {
@@ -50,12 +49,6 @@ describe("auth", () => {
       projectParams(id),
     );
     expect(remove.status).toBe(401);
-
-    const install = await createInstallUrl(
-      getRequest(`/api/projects/${id}/github-connection/install-url`),
-      projectParams(id),
-    );
-    expect(install.status).toBe(401);
 
     const commits = await listCommits(
       getRequest(`/api/projects/${id}/github-connection/commits`),
@@ -171,45 +164,6 @@ describe("DELETE /api/projects/{project_id}/github-connection", () => {
     const forbidden = await deleteConnection(
       getRequest(
         `/api/projects/${project.id}/github-connection`,
-        intruder.accessCookie,
-      ),
-      projectParams(project.id),
-    );
-    expect(forbidden.status).toBe(403);
-  });
-});
-
-describe("POST /api/projects/{project_id}/github-connection/install-url", () => {
-  it("returns a signed GitHub install url", async () => {
-    const user = await registerUser();
-    const project = await createProjectFor(user);
-
-    const response = await createInstallUrl(
-      getRequest(`/api/projects/${project.id}/github-connection/install-url`, user.accessCookie),
-      projectParams(project.id),
-    );
-
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { install_url: string };
-    expect(body.install_url).toContain("https://github.com/apps/");
-    expect(body.install_url).toContain("state=");
-  });
-
-  it("returns 404 for an unknown project and 403 for another user's", async () => {
-    const owner = await registerUser();
-    const intruder = await registerUser();
-    const project = await createProjectFor(owner);
-    const unknown = crypto.randomUUID();
-
-    const missing = await createInstallUrl(
-      getRequest(`/api/projects/${unknown}/github-connection/install-url`, owner.accessCookie),
-      projectParams(unknown),
-    );
-    expect(missing.status).toBe(404);
-
-    const forbidden = await createInstallUrl(
-      getRequest(
-        `/api/projects/${project.id}/github-connection/install-url`,
         intruder.accessCookie,
       ),
       projectParams(project.id),
