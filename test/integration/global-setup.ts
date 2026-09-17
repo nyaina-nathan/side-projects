@@ -12,7 +12,7 @@ export default async function setup(project: TestProject) {
   await client.connect();
 
   const schema = await readFile(
-    fileURLToPath(new URL("../../docs/v1/schema.sql", import.meta.url)),
+    fileURLToPath(new URL("../../docs/v1/api/schema.sql", import.meta.url)),
     "utf8",
   );
   await client.query(schema);
