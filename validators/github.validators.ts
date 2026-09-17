@@ -1,15 +1,24 @@
 import { z } from "zod";
 import type {
+  ConnectGithubRepoInput,
   GithubCallbackQuery,
   ListCommitsInput,
 } from "@/types/github.types";
 import { validate } from "@/validators/validation";
 
 const CALLBACK_FIELDS = ["installation_id", "state"] as const;
+const CONNECT_REPO_FIELDS = ["repo_full_name"] as const;
 
 const callbackQuerySchema = z.object({
   installation_id: z.coerce.number().int().positive(),
   state: z.string().min(1),
+});
+
+const connectRepoSchema = z.strictObject({
+  repo_full_name: z
+    .string()
+    .trim()
+    .regex(/^[^/]+\/[^/]+$/, "Must be in owner/name format"),
 });
 
 const listCommitsSchema = z.object({
@@ -24,6 +33,12 @@ export function validateGithubCallbackQuery(
     Object.fromEntries(searchParams),
     CALLBACK_FIELDS,
   );
+}
+
+export function validateConnectGithubRepo(
+  body: unknown,
+): ConnectGithubRepoInput {
+  return validate(connectRepoSchema, body, CONNECT_REPO_FIELDS);
 }
 
 export function validateListCommits(

@@ -488,6 +488,38 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [GitHub]
+      operationId: connectGithubRepo
+      summary: Connect an authorized repository to a project
+      description: Verifies the repository is authorized for the user's GitHub installation, then creates or updates the project's connection.
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectGithubRepoInput'
+      responses:
+        '201':
+          description: The project's GitHub connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GithubConnectionStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     delete:
       tags: [GitHub]
       operationId: deleteGithubConnection
@@ -1107,6 +1139,15 @@ components:
           type: string
           format: uri
           example: https://github.com/apps/your-app/installations/new?state=signed-state-token
+
+    ConnectGithubRepoInput:
+      type: object
+      required: [repo_full_name]
+      properties:
+        repo_full_name:
+          type: string
+          pattern: ^[^/]+/[^/]+$
+          example: adadev/myproject
 
     GithubRepoList:
       type: object

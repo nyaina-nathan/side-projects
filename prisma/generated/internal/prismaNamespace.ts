@@ -1005,7 +1005,6 @@ export const Github_connectionsScalarFieldEnum = {
   default_branch: 'default_branch',
   last_synced_sha: 'last_synced_sha',
   last_synced_at: 'last_synced_at',
-  connected_by_user_id: 'connected_by_user_id',
   connected_at: 'connected_at',
   status: 'status',
   id_user: 'id_user'
