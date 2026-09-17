@@ -8,12 +8,14 @@ export function FeatureCard({
   description: string;
 }) {
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4">
-      <span className="flex size-8 items-center justify-center rounded-full bg-neutral-900 text-xs font-medium text-white">
-        {marker}
+    <div className="flex flex-col gap-4 border border-neutral-300 bg-white p-4">
+      <span className="text-[10px] font-bold tracking-[0.22em] text-neutral-400">
+        [{marker}]
       </span>
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-neutral-900">{title}</p>
+      <div className="flex flex-col gap-1.5">
+        <p className="text-sm font-bold tracking-tight text-neutral-900">
+          {title}
+        </p>
         <p className="text-xs leading-relaxed text-neutral-500">
           {description}
         </p>
