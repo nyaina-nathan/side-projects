@@ -28,13 +28,6 @@ export type GithubCallbackQuery = {
   state: string;
 };
 
-export type GithubCallbackErrorCode =
-  | "missing_params"
-  | "invalid_state"
-  | "no_repos"
-  | "github_auth_failed"
-  | "unknown_error";
-
 export type SyncResult = {
   new_commits: number;
   last_synced_sha: string | null;
