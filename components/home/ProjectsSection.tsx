@@ -1,4 +1,4 @@
-import { CreateProjectButton } from "@/components/projects/CreateProjectButton";
+import { CreateProjectButton } from "@/components/home/CreateProjectButton";
 import { EmptyState } from "@/components/home/EmptyState";
 import { ProjectCard } from "@/components/home/ProjectCard";
 import type { HomeProject } from "@/types/home.types";
