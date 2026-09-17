@@ -492,7 +492,7 @@ paths:
       tags: [GitHub]
       operationId: connectGithubRepo
       summary: Connect an authorized repository to a project
-      description: Verifies the repository is authorized for the user's GitHub installation, then creates or updates the project's connection.
+      description: Verifies the repository is authorized for the user's GitHub installation, then creates or updates the project's connection. Switching repositories clears previously synced commits, and the repository's full commit history is synced immediately.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       requestBody:
