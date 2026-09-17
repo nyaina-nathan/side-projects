@@ -46,6 +46,7 @@ export type ConnectGithubRepoInput = {
 export type GithubCallbackQuery = {
   installation_id: number;
   state: string;
+  setup_action?: string;
 };
 
 export type SyncResult = {
