@@ -77,9 +77,21 @@ export async function getGitHubAppInstallationOctokit(installationId: number) {
 
 export async function listInstallationRepos(installationId: number) {
   const octokit = await getGitHubAppInstallationOctokit(installationId);
-  const response = await octokit.request('GET /installation/repositories');
+  const repositories = [];
+  let page = 1;
 
-  return response.data.repositories;
+  while (true) {
+    const response = await octokit.request('GET /installation/repositories', {
+      per_page: 100,
+      page,
+    });
+
+    repositories.push(...response.data.repositories);
+    if (response.data.repositories.length < 100) break;
+    page += 1;
+  }
+
+  return repositories;
 }
 
 export async function fetchCommitsSince(

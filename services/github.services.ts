@@ -3,6 +3,7 @@ import {
   buildGithubInstallUrl,
   fetchCommitsSince,
   generateSignedState,
+  listInstallationRepos,
   verifySignedState,
 } from "@/lib/github";
 import { prisma } from "@/lib/prisma";
@@ -12,6 +13,8 @@ import type {
   CommitList,
   GithubCallbackQuery,
   GithubConnectionStatus,
+  GithubRepo,
+  GithubRepoList,
   InstallUrlResponse,
   ListCommitsInput,
   SyncResult,
@@ -73,6 +76,32 @@ function toCommit(commit: CommitRecord): Commit {
   };
 }
 
+type GithubRepoRecord = {
+  id: number | bigint;
+  name: string;
+  full_name: string;
+  owner: { login: string };
+  private: boolean;
+  default_branch: string;
+  html_url: string;
+  description: string | null;
+  updated_at: string | null;
+};
+
+function toGithubRepo(repo: GithubRepoRecord): GithubRepo {
+  return {
+    id: Number(repo.id),
+    name: repo.name,
+    full_name: repo.full_name,
+    owner: repo.owner.login,
+    private: repo.private,
+    default_branch: repo.default_branch,
+    html_url: repo.html_url,
+    description: repo.description,
+    updated_at: repo.updated_at,
+  };
+}
+
 export async function getGithubConnection(
   userId: string,
   projectId: string,
@@ -128,6 +157,37 @@ export async function completeGithubInstallation(
       github_connected_at: new Date(),
     },
   });
+}
+
+export async function listGithubRepos(
+  userId: string,
+): Promise<GithubRepoList> {
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+    select: { github_installation_id: true },
+  });
+
+  if (!user?.github_installation_id) {
+    throw conflict(
+      "No GitHub installation for this user. Connect GitHub first.",
+      "github",
+    );
+  }
+
+  try {
+    const repos = await listInstallationRepos(
+      Number(user.github_installation_id),
+    );
+
+    return { repos: repos.map(toGithubRepo) };
+  } catch {
+    throw new AppError(
+      "Bad Gateway",
+      502,
+      "Failed to authenticate with GitHub",
+      "github",
+    );
+  }
 }
 
 async function githubSyncError(

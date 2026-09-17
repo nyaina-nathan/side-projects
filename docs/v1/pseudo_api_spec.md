@@ -304,6 +304,32 @@ Generates the GitHub App install/authorize URL for the frontend to redirect the 
 
 ---
 
+### `GET /api/github/repos`
+Lists every repository the authenticated user's GitHub App installation has access to.
+
+**Response `200`**
+```json
+{
+  "repos": [
+    {
+      "id": 123456789,
+      "name": "myproject",
+      "full_name": "adadev/myproject",
+      "owner": "adadev",
+      "private": false,
+      "default_branch": "main",
+      "html_url": "https://github.com/adadev/myproject",
+      "description": "A side project",
+      "updated_at": "2026-09-14T09:00:00Z"
+    }
+  ]
+}
+```
+
+**Errors:** `409` no GitHub installation for the user, `502` GitHub authentication failed.
+
+---
+
 ### `GET /api/github/callback`
 Public — GitHub redirects here after the user completes the install flow. Not called directly by the frontend.
 

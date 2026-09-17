@@ -23,6 +23,22 @@ export type InstallUrlResponse = {
   install_url: string;
 };
 
+export type GithubRepo = {
+  id: number;
+  name: string;
+  full_name: string;
+  owner: string;
+  private: boolean;
+  default_branch: string;
+  html_url: string;
+  description: string | null;
+  updated_at: string | null;
+};
+
+export type GithubRepoList = {
+  repos: GithubRepo[];
+};
+
 export type GithubCallbackQuery = {
   installation_id: number;
   state: string;

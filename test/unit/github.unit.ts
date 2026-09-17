@@ -38,6 +38,7 @@ import {
   deleteGithubConnection,
   getGithubConnection,
   listGithubCommits,
+  listGithubRepos,
   syncGithubConnection,
 } from "@/services/github.services";
 import {
@@ -240,6 +241,68 @@ describe("completeGithubInstallation", () => {
         github_installation_id: "123456",
         github_connected_at: expect.any(Date),
       },
+    });
+  });
+});
+
+describe("listGithubRepos", () => {
+  const repos = [
+    {
+      id: 1,
+      name: "myproject",
+      full_name: "adadev/myproject",
+      owner: { login: "adadev" },
+      private: false,
+      default_branch: "main",
+      html_url: "https://github.com/adadev/myproject",
+      description: "A project",
+      updated_at: "2026-01-02T00:00:00.000Z",
+    },
+  ];
+
+  it("throws 409 when the user has no GitHub installation", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: null,
+    });
+
+    await expect(listGithubRepos(USER_ID)).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it("maps the installation repositories", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockResolvedValue(repos);
+
+    await expect(listGithubRepos(USER_ID)).resolves.toEqual({
+      repos: [
+        {
+          id: 1,
+          name: "myproject",
+          full_name: "adadev/myproject",
+          owner: "adadev",
+          private: false,
+          default_branch: "main",
+          html_url: "https://github.com/adadev/myproject",
+          description: "A project",
+          updated_at: "2026-01-02T00:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(githubMock.listInstallationRepos).toHaveBeenCalledWith(123456);
+  });
+
+  it("throws 502 when GitHub authentication fails", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockRejectedValue(new Error("nope"));
+
+    await expect(listGithubRepos(USER_ID)).rejects.toMatchObject({
+      status: 502,
     });
   });
 });
