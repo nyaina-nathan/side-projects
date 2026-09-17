@@ -2,10 +2,12 @@ import type { GithubRepo } from "@/types/github.types";
 
 export function RepoOption({
   repo,
+  name = "repo",
   selected,
   onSelect,
 }: {
   repo: GithubRepo;
+  name?: string;
   selected: boolean;
   onSelect: (fullName: string) => void;
 }) {
@@ -19,7 +21,7 @@ export function RepoOption({
     >
       <input
         type="radio"
-        name="repo"
+        name={name}
         value={repo.full_name}
         checked={selected}
         onChange={() => onSelect(repo.full_name)}
