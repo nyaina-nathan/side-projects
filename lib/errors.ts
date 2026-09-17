@@ -23,6 +23,10 @@ export function forbidden(
   return new AppError("Forbidden", 403, message, "auth");
 }
 
+export function badRequest(message: string, origin: string): AppError {
+  return new AppError("Bad Request", 400, message, origin);
+}
+
 export function conflict(message: string, origin: string): AppError {
   return new AppError("Conflict", 409, message, origin);
 }
