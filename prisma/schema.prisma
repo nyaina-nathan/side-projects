@@ -96,14 +96,16 @@ model summary {
 }
 
 model users {
-  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email              String               @unique @db.VarChar(255)
-  full_name          String?              @db.VarChar(255)
-  username           String?              @db.VarChar(255)
-  password_hash      String
-  created_at         DateTime             @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime             @default(now()) @db.Timestamptz(6)
-  github_connections github_connections[]
-  projects           projects[]
-  refresh_tokens     refresh_tokens[]
+  id                     String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                  String               @unique @db.VarChar(255)
+  full_name              String?              @db.VarChar(255)
+  username               String?              @db.VarChar(255)
+  password_hash          String
+  created_at             DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime             @default(now()) @db.Timestamptz(6)
+  github_installation_id String?              @db.VarChar(20)
+  github_connected_at    DateTime?            @db.Timestamptz(6)
+  github_connections     github_connections[]
+  projects               projects[]
+  refresh_tokens         refresh_tokens[]
 }

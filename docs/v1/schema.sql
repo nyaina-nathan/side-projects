@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
     full_name       VARCHAR(255),
     username        VARCHAR(255),
     password_hash   TEXT NOT NULL,
+    github_installation_id VARCHAR(20),
+    github_connected_at TIMESTAMPTZ,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -81,8 +83,8 @@ CREATE INDEX IF NOT EXISTS idx_sticky_notes_project_id ON sticky_notes(project_i
 -- ============================================================
 CREATE TABLE IF NOT EXISTS github_connections (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_user UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     project_id          UUID NOT NULL UNIQUE REFERENCES projects(id) ON DELETE CASCADE,
-    installation_id     VARCHAR(255) NOT NULL,
     repo_owner          VARCHAR(255) NOT NULL,
     repo_name           VARCHAR(255) NOT NULL,
     default_branch      VARCHAR(255) NOT NULL DEFAULT 'main',
@@ -95,7 +97,6 @@ CREATE TABLE IF NOT EXISTS github_connections (
 );
 
 CREATE INDEX IF NOT EXISTS idx_github_connections_connected_by_user_id ON github_connections(connected_by_user_id);
-
 -- ============================================================
 -- commits (synced from the project's GitHub connection)
 -- ============================================================
