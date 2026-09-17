@@ -39,12 +39,14 @@ const commits = [
     sha: "a".repeat(40),
     message: "newer",
     author: { name: "Ada", email: "ada@example.com", date: "2026-01-02T00:00:00.000Z" },
+    author_username: "adadev",
     html_url: "https://github.com/adadev/myproject/commit/aaaa",
   },
   {
     sha: "b".repeat(40),
     message: "older",
     author: { name: "Ada", email: "ada@example.com", date: "2026-01-01T00:00:00.000Z" },
+    author_username: "adadev",
     html_url: "https://github.com/adadev/myproject/commit/bbbb",
   },
 ];
@@ -88,7 +90,7 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
     expect(forbidden.status).toBe(403);
   });
 
-  it("returns 409 when there is no connection", async () => {
+  it("returns 400 when there is no connection", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
 
@@ -97,10 +99,10 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
       projectParams(project.id),
     );
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(400);
   });
 
-  it("returns 409 when the connection is not active", async () => {
+  it("returns 400 when the connection is not active", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id, { status: "error" });
@@ -110,14 +112,14 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
       projectParams(project.id),
     );
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(400);
   });
 
   it("persists new commits and updates the connection metadata", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
-    mockFetchCommits.mockResolvedValue(commits);
+    mockFetchCommits.mockResolvedValue({ commits, reachedUntilSha: true });
 
     const response = await syncConnection(
       getRequest(`/api/projects/${project.id}/github-connection/sync`, user.accessCookie),
@@ -159,7 +161,7 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
         url: commits[0].html_url,
       },
     });
-    mockFetchCommits.mockResolvedValue(commits);
+    mockFetchCommits.mockResolvedValue({ commits, reachedUntilSha: true });
 
     const response = await syncConnection(
       getRequest(`/api/projects/${project.id}/github-connection/sync`, user.accessCookie),
@@ -179,7 +181,7 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
-    mockFetchCommits.mockResolvedValue([]);
+    mockFetchCommits.mockResolvedValue({ commits: [], reachedUntilSha: false });
 
     const response = await syncConnection(
       getRequest(`/api/projects/${project.id}/github-connection/sync`, user.accessCookie),

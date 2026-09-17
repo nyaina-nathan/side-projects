@@ -486,13 +486,49 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [GitHub]
+      operationId: connectGithubRepo
+      summary: Connect an authorized repository to a project
+      description: Verifies the repository is authorized for the user's GitHub installation, then creates or updates the project's connection. Switching repositories clears previously synced commits and triggers a full sync. Reconnecting the same repository skips the full sync if commits have already been synced.
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectGithubRepoInput'
+      responses:
+        '201':
+          description: The project's GitHub connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GithubConnectionStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
       tags: [GitHub]
       operationId: deleteGithubConnection
       summary: Disconnect a project's GitHub connection
-      description: Removes the local connection row so the project stops syncing. Does not uninstall the GitHub App.
+      description: Removes the local connection row and the project's synced commits. Does not uninstall the GitHub App.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       responses:
@@ -504,17 +540,17 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /projects/{project_id}/github-connection/install-url:
+  /github/installation-url:
     post:
       tags: [GitHub]
       operationId: createGithubInstallUrl
       summary: Generate the GitHub App install URL
-      description: Encodes `project_id` and `user_id` into a signed `state` param so the callback can associate the installation with the right project.
-      parameters:
-        - $ref: '#/components/parameters/PathProjectId'
+      description: Encodes `user_id` into a signed `state` param so the callback can associate the installation with the right user.
       responses:
         '200':
           description: The install URL to redirect the user to.
@@ -524,10 +560,30 @@ paths:
                 $ref: '#/components/schemas/InstallUrlResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /github/repos:
+    get:
+      tags: [GitHub]
+      operationId: listGithubRepos
+      summary: List the user's authorized GitHub repositories
+      description: Lists every repository the authenticated user's GitHub App installation has access to. Responses are cached privately for 30 seconds.
+      responses:
+        '200':
+          description: The user's authorized repositories.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GithubRepoList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -536,7 +592,7 @@ paths:
       tags: [GitHub]
       operationId: githubCallback
       summary: GitHub App install callback
-      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, associates the installation with the project, and redirects back to the app.
+      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, checks the `user_id` matches the authenticated user, confirms the installation is accessible to the GitHub App, and stores it on the user. On cancellation or failure, the redirect URL includes a `github_error` query parameter so the frontend can display a meaningful message.
       security: []
       parameters:
         - name: installation_id
@@ -554,22 +610,30 @@ paths:
           required: false
           schema:
             type: string
+            enum: [install, cancel]
       responses:
         '302':
-          description: Redirect back to the project page (`?github=connected` on success, `?github=error` on failure).
+          description: Redirect to the app home page. Successful callbacks redirect to `/home`; failures and cancellations redirect to `/home?github_error=<code>`.
           headers:
             Location:
-              description: Frontend redirect target.
+              description: Frontend redirect target, including `github_error` when applicable.
               schema:
                 type: string
                 format: uri
+              examples:
+                success:
+                  value: https://example.com/home
+                cancelled:
+                  value: https://example.com/home?github_error=cancelled
+                invalidState:
+                  value: https://example.com/home?github_error=invalid_state
 
   /projects/{project_id}/github-connection/sync:
     post:
       tags: [GitHub]
       operationId: syncGithubConnection
       summary: Sync new commits for a project
-      description: Mints a fresh installation token, checks for new commits since `last_synced_sha`, and upserts them into the `commits` table. Does not generate a summary by itself.
+      description: Mints a fresh installation token, fetches new commits since the last sync (using the last synced timestamp and SHA), and upserts them into the `commits` table. Does not generate a summary by itself.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       responses:
@@ -579,14 +643,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SyncResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -595,10 +661,11 @@ paths:
       tags: [GitHub]
       operationId: listCommits
       summary: List a project's synced commits
-      description: Reads commits already persisted for the project (populated by `.../sync`), newest first.
+      description: Reads commits already persisted for the project (populated by `.../sync` and the connect flow), newest first, with stable ordering by authored time then SHA.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
         - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
           description: The project's commits.
@@ -606,14 +673,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CommitList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -722,6 +791,18 @@ components:
               status: 404
               message: Resource not found
               origin: projects
+    BadRequest:
+      description: The request is invalid or cannot be processed in the current state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              title: Bad Request
+              status: 400
+              message: No GitHub installation for this user. Connect GitHub first.
+              origin: github
     Conflict:
       description: The request conflicts with the current state of the resource.
       content:
@@ -732,8 +813,8 @@ components:
             error:
               title: Conflict
               status: 409
-              message: Resource already exists or a required connection is missing
-              origin: server
+              message: A project with this title already exists
+              origin: projects
     UnprocessableEntity:
       description: Validation error.
       content:
@@ -1094,6 +1175,48 @@ components:
           format: uri
           example: https://github.com/apps/your-app/installations/new?state=signed-state-token
 
+    ConnectGithubRepoInput:
+      type: object
+      required: [repo_full_name]
+      properties:
+        repo_full_name:
+          type: string
+          pattern: ^[^/]+/[^/]+$
+          example: adadev/myproject
+
+    GithubRepoList:
+      type: object
+      required: [repos]
+      properties:
+        repos:
+          type: array
+          items:
+            $ref: '#/components/schemas/GithubRepo'
+
+    GithubRepo:
+      type: object
+      required: [id, name, full_name, owner, private, default_branch, html_url, description, updated_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        full_name:
+          type: string
+        owner:
+          type: string
+        private:
+          type: boolean
+        default_branch:
+          type: string
+        html_url:
+          type: string
+          format: uri
+        description:
+          type: [string, 'null']
+        updated_at:
+          type: [string, 'null']
+
     SyncResult:
       type: object
       required: [new_commits, last_synced_sha, last_synced_at]
@@ -1102,14 +1225,14 @@ components:
           type: integer
           minimum: 0
         last_synced_sha:
-          type: string
+          type: [string, 'null']
         last_synced_at:
-          type: string
+          type: [string, 'null']
           format: date-time
 
     Commit:
       type: object
-      required: [id, sha, message, author_name, author_username, authored_at, url, additions, deletions, created_at]
+      required: [id, sha, message, author_name, author_username, authored_at, url, created_at]
       properties:
         id:
           type: string
@@ -1130,22 +1253,21 @@ components:
         url:
           type: string
           format: uri
-        additions:
-          type: [integer, 'null']
-        deletions:
-          type: [integer, 'null']
         created_at:
           type: string
           format: date-time
 
     CommitList:
       type: object
-      required: [commits]
+      required: [commits, has_more]
       properties:
         commits:
           type: array
           items:
             $ref: '#/components/schemas/Commit'
+        has_more:
+          type: boolean
+          description: '`true` when more commits exist beyond this page (use `offset` to fetch them).'
 
     Error:
       type: object

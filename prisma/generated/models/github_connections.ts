@@ -27,43 +27,40 @@ export type AggregateGithub_connections = {
 export type Github_connectionsMinAggregateOutputType = {
   id: string | null
   project_id: string | null
-  installation_id: string | null
   repo_owner: string | null
   repo_name: string | null
   default_branch: string | null
   last_synced_sha: string | null
   last_synced_at: Date | null
-  connected_by_user_id: string | null
   connected_at: Date | null
   status: string | null
+  id_user: string | null
 }
 
 export type Github_connectionsMaxAggregateOutputType = {
   id: string | null
   project_id: string | null
-  installation_id: string | null
   repo_owner: string | null
   repo_name: string | null
   default_branch: string | null
   last_synced_sha: string | null
   last_synced_at: Date | null
-  connected_by_user_id: string | null
   connected_at: Date | null
   status: string | null
+  id_user: string | null
 }
 
 export type Github_connectionsCountAggregateOutputType = {
   id: number
   project_id: number
-  installation_id: number
   repo_owner: number
   repo_name: number
   default_branch: number
   last_synced_sha: number
   last_synced_at: number
-  connected_by_user_id: number
   connected_at: number
   status: number
+  id_user: number
   _all: number
 }
 
@@ -71,43 +68,40 @@ export type Github_connectionsCountAggregateOutputType = {
 export type Github_connectionsMinAggregateInputType = {
   id?: true
   project_id?: true
-  installation_id?: true
   repo_owner?: true
   repo_name?: true
   default_branch?: true
   last_synced_sha?: true
   last_synced_at?: true
-  connected_by_user_id?: true
   connected_at?: true
   status?: true
+  id_user?: true
 }
 
 export type Github_connectionsMaxAggregateInputType = {
   id?: true
   project_id?: true
-  installation_id?: true
   repo_owner?: true
   repo_name?: true
   default_branch?: true
   last_synced_sha?: true
   last_synced_at?: true
-  connected_by_user_id?: true
   connected_at?: true
   status?: true
+  id_user?: true
 }
 
 export type Github_connectionsCountAggregateInputType = {
   id?: true
   project_id?: true
-  installation_id?: true
   repo_owner?: true
   repo_name?: true
   default_branch?: true
   last_synced_sha?: true
   last_synced_at?: true
-  connected_by_user_id?: true
   connected_at?: true
   status?: true
+  id_user?: true
   _all?: true
 }
 
@@ -186,15 +180,14 @@ export type github_connectionsGroupByArgs<ExtArgs extends runtime.Types.Extensio
 export type Github_connectionsGroupByOutputType = {
   id: string
   project_id: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch: string
   last_synced_sha: string | null
   last_synced_at: Date | null
-  connected_by_user_id: string
   connected_at: Date
   status: string
+  id_user: string
   _count: Github_connectionsCountAggregateOutputType | null
   _min: Github_connectionsMinAggregateOutputType | null
   _max: Github_connectionsMaxAggregateOutputType | null
@@ -221,32 +214,30 @@ export type github_connectionsWhereInput = {
   NOT?: Prisma.github_connectionsWhereInput | Prisma.github_connectionsWhereInput[]
   id?: Prisma.UuidFilter<"github_connections"> | string
   project_id?: Prisma.UuidFilter<"github_connections"> | string
-  installation_id?: Prisma.StringFilter<"github_connections"> | string
   repo_owner?: Prisma.StringFilter<"github_connections"> | string
   repo_name?: Prisma.StringFilter<"github_connections"> | string
   default_branch?: Prisma.StringFilter<"github_connections"> | string
   last_synced_sha?: Prisma.StringNullableFilter<"github_connections"> | string | null
   last_synced_at?: Prisma.DateTimeNullableFilter<"github_connections"> | Date | string | null
-  connected_by_user_id?: Prisma.UuidFilter<"github_connections"> | string
   connected_at?: Prisma.DateTimeFilter<"github_connections"> | Date | string
   status?: Prisma.StringFilter<"github_connections"> | string
-  users?: Prisma.XOR<Prisma.UsersScalarRelationFilter, Prisma.usersWhereInput>
+  id_user?: Prisma.UuidFilter<"github_connections"> | string
+  users_github_connections_id_userTousers?: Prisma.XOR<Prisma.UsersScalarRelationFilter, Prisma.usersWhereInput>
   projects?: Prisma.XOR<Prisma.ProjectsScalarRelationFilter, Prisma.projectsWhereInput>
 }
 
 export type github_connectionsOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
-  installation_id?: Prisma.SortOrder
   repo_owner?: Prisma.SortOrder
   repo_name?: Prisma.SortOrder
   default_branch?: Prisma.SortOrder
   last_synced_sha?: Prisma.SortOrderInput | Prisma.SortOrder
   last_synced_at?: Prisma.SortOrderInput | Prisma.SortOrder
-  connected_by_user_id?: Prisma.SortOrder
   connected_at?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  users?: Prisma.usersOrderByWithRelationInput
+  id_user?: Prisma.SortOrder
+  users_github_connections_id_userTousers?: Prisma.usersOrderByWithRelationInput
   projects?: Prisma.projectsOrderByWithRelationInput
 }
 
@@ -256,31 +247,29 @@ export type github_connectionsWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.github_connectionsWhereInput | Prisma.github_connectionsWhereInput[]
   OR?: Prisma.github_connectionsWhereInput[]
   NOT?: Prisma.github_connectionsWhereInput | Prisma.github_connectionsWhereInput[]
-  installation_id?: Prisma.StringFilter<"github_connections"> | string
   repo_owner?: Prisma.StringFilter<"github_connections"> | string
   repo_name?: Prisma.StringFilter<"github_connections"> | string
   default_branch?: Prisma.StringFilter<"github_connections"> | string
   last_synced_sha?: Prisma.StringNullableFilter<"github_connections"> | string | null
   last_synced_at?: Prisma.DateTimeNullableFilter<"github_connections"> | Date | string | null
-  connected_by_user_id?: Prisma.UuidFilter<"github_connections"> | string
   connected_at?: Prisma.DateTimeFilter<"github_connections"> | Date | string
   status?: Prisma.StringFilter<"github_connections"> | string
-  users?: Prisma.XOR<Prisma.UsersScalarRelationFilter, Prisma.usersWhereInput>
+  id_user?: Prisma.UuidFilter<"github_connections"> | string
+  users_github_connections_id_userTousers?: Prisma.XOR<Prisma.UsersScalarRelationFilter, Prisma.usersWhereInput>
   projects?: Prisma.XOR<Prisma.ProjectsScalarRelationFilter, Prisma.projectsWhereInput>
 }, "id" | "project_id">
 
 export type github_connectionsOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
-  installation_id?: Prisma.SortOrder
   repo_owner?: Prisma.SortOrder
   repo_name?: Prisma.SortOrder
   default_branch?: Prisma.SortOrder
   last_synced_sha?: Prisma.SortOrderInput | Prisma.SortOrder
   last_synced_at?: Prisma.SortOrderInput | Prisma.SortOrder
-  connected_by_user_id?: Prisma.SortOrder
   connected_at?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  id_user?: Prisma.SortOrder
   _count?: Prisma.github_connectionsCountOrderByAggregateInput
   _max?: Prisma.github_connectionsMaxOrderByAggregateInput
   _min?: Prisma.github_connectionsMinOrderByAggregateInput
@@ -292,20 +281,18 @@ export type github_connectionsScalarWhereWithAggregatesInput = {
   NOT?: Prisma.github_connectionsScalarWhereWithAggregatesInput | Prisma.github_connectionsScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"github_connections"> | string
   project_id?: Prisma.UuidWithAggregatesFilter<"github_connections"> | string
-  installation_id?: Prisma.StringWithAggregatesFilter<"github_connections"> | string
   repo_owner?: Prisma.StringWithAggregatesFilter<"github_connections"> | string
   repo_name?: Prisma.StringWithAggregatesFilter<"github_connections"> | string
   default_branch?: Prisma.StringWithAggregatesFilter<"github_connections"> | string
   last_synced_sha?: Prisma.StringNullableWithAggregatesFilter<"github_connections"> | string | null
   last_synced_at?: Prisma.DateTimeNullableWithAggregatesFilter<"github_connections"> | Date | string | null
-  connected_by_user_id?: Prisma.UuidWithAggregatesFilter<"github_connections"> | string
   connected_at?: Prisma.DateTimeWithAggregatesFilter<"github_connections"> | Date | string
   status?: Prisma.StringWithAggregatesFilter<"github_connections"> | string
+  id_user?: Prisma.UuidWithAggregatesFilter<"github_connections"> | string
 }
 
 export type github_connectionsCreateInput = {
   id?: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch?: string
@@ -313,27 +300,25 @@ export type github_connectionsCreateInput = {
   last_synced_at?: Date | string | null
   connected_at?: Date | string
   status?: string
-  users: Prisma.usersCreateNestedOneWithoutGithub_connectionsInput
+  users_github_connections_id_userTousers: Prisma.usersCreateNestedOneWithoutGithub_connections_github_connections_id_userTousersInput
   projects: Prisma.projectsCreateNestedOneWithoutGithub_connectionsInput
 }
 
 export type github_connectionsUncheckedCreateInput = {
   id?: string
   project_id: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch?: string
   last_synced_sha?: string | null
   last_synced_at?: Date | string | null
-  connected_by_user_id: string
   connected_at?: Date | string
   status?: string
+  id_user: string
 }
 
 export type github_connectionsUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
@@ -341,41 +326,38 @@ export type github_connectionsUpdateInput = {
   last_synced_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   connected_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
-  users?: Prisma.usersUpdateOneRequiredWithoutGithub_connectionsNestedInput
+  users_github_connections_id_userTousers?: Prisma.usersUpdateOneRequiredWithoutGithub_connections_github_connections_id_userTousersNestedInput
   projects?: Prisma.projectsUpdateOneRequiredWithoutGithub_connectionsNestedInput
 }
 
 export type github_connectionsUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
   last_synced_sha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   last_synced_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  connected_by_user_id?: Prisma.StringFieldUpdateOperationsInput | string
   connected_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
+  id_user?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type github_connectionsCreateManyInput = {
   id?: string
   project_id: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch?: string
   last_synced_sha?: string | null
   last_synced_at?: Date | string | null
-  connected_by_user_id: string
   connected_at?: Date | string
   status?: string
+  id_user: string
 }
 
 export type github_connectionsUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
@@ -388,57 +370,53 @@ export type github_connectionsUpdateManyMutationInput = {
 export type github_connectionsUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
   last_synced_sha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   last_synced_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  connected_by_user_id?: Prisma.StringFieldUpdateOperationsInput | string
   connected_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
+  id_user?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type github_connectionsCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
-  installation_id?: Prisma.SortOrder
   repo_owner?: Prisma.SortOrder
   repo_name?: Prisma.SortOrder
   default_branch?: Prisma.SortOrder
   last_synced_sha?: Prisma.SortOrder
   last_synced_at?: Prisma.SortOrder
-  connected_by_user_id?: Prisma.SortOrder
   connected_at?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  id_user?: Prisma.SortOrder
 }
 
 export type github_connectionsMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
-  installation_id?: Prisma.SortOrder
   repo_owner?: Prisma.SortOrder
   repo_name?: Prisma.SortOrder
   default_branch?: Prisma.SortOrder
   last_synced_sha?: Prisma.SortOrder
   last_synced_at?: Prisma.SortOrder
-  connected_by_user_id?: Prisma.SortOrder
   connected_at?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  id_user?: Prisma.SortOrder
 }
 
 export type github_connectionsMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
-  installation_id?: Prisma.SortOrder
   repo_owner?: Prisma.SortOrder
   repo_name?: Prisma.SortOrder
   default_branch?: Prisma.SortOrder
   last_synced_sha?: Prisma.SortOrder
   last_synced_at?: Prisma.SortOrder
-  connected_by_user_id?: Prisma.SortOrder
   connected_at?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  id_user?: Prisma.SortOrder
 }
 
 export type Github_connectionsNullableScalarRelationFilter = {
@@ -492,51 +470,50 @@ export type github_connectionsUncheckedUpdateOneWithoutProjectsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.github_connectionsUpdateToOneWithWhereWithoutProjectsInput, Prisma.github_connectionsUpdateWithoutProjectsInput>, Prisma.github_connectionsUncheckedUpdateWithoutProjectsInput>
 }
 
-export type github_connectionsCreateNestedManyWithoutUsersInput = {
-  create?: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsersInput, Prisma.github_connectionsUncheckedCreateWithoutUsersInput> | Prisma.github_connectionsCreateWithoutUsersInput[] | Prisma.github_connectionsUncheckedCreateWithoutUsersInput[]
-  connectOrCreate?: Prisma.github_connectionsCreateOrConnectWithoutUsersInput | Prisma.github_connectionsCreateOrConnectWithoutUsersInput[]
-  createMany?: Prisma.github_connectionsCreateManyUsersInputEnvelope
+export type github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput = {
+  create?: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput, Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput> | Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput[] | Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput[]
+  connectOrCreate?: Prisma.github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput[]
+  createMany?: Prisma.github_connectionsCreateManyUsers_github_connections_id_userTousersInputEnvelope
   connect?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
 }
 
-export type github_connectionsUncheckedCreateNestedManyWithoutUsersInput = {
-  create?: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsersInput, Prisma.github_connectionsUncheckedCreateWithoutUsersInput> | Prisma.github_connectionsCreateWithoutUsersInput[] | Prisma.github_connectionsUncheckedCreateWithoutUsersInput[]
-  connectOrCreate?: Prisma.github_connectionsCreateOrConnectWithoutUsersInput | Prisma.github_connectionsCreateOrConnectWithoutUsersInput[]
-  createMany?: Prisma.github_connectionsCreateManyUsersInputEnvelope
+export type github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput = {
+  create?: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput, Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput> | Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput[] | Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput[]
+  connectOrCreate?: Prisma.github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput[]
+  createMany?: Prisma.github_connectionsCreateManyUsers_github_connections_id_userTousersInputEnvelope
   connect?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
 }
 
-export type github_connectionsUpdateManyWithoutUsersNestedInput = {
-  create?: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsersInput, Prisma.github_connectionsUncheckedCreateWithoutUsersInput> | Prisma.github_connectionsCreateWithoutUsersInput[] | Prisma.github_connectionsUncheckedCreateWithoutUsersInput[]
-  connectOrCreate?: Prisma.github_connectionsCreateOrConnectWithoutUsersInput | Prisma.github_connectionsCreateOrConnectWithoutUsersInput[]
-  upsert?: Prisma.github_connectionsUpsertWithWhereUniqueWithoutUsersInput | Prisma.github_connectionsUpsertWithWhereUniqueWithoutUsersInput[]
-  createMany?: Prisma.github_connectionsCreateManyUsersInputEnvelope
+export type github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput = {
+  create?: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput, Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput> | Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput[] | Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput[]
+  connectOrCreate?: Prisma.github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput[]
+  upsert?: Prisma.github_connectionsUpsertWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsUpsertWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput[]
+  createMany?: Prisma.github_connectionsCreateManyUsers_github_connections_id_userTousersInputEnvelope
   set?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
   disconnect?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
   delete?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
   connect?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
-  update?: Prisma.github_connectionsUpdateWithWhereUniqueWithoutUsersInput | Prisma.github_connectionsUpdateWithWhereUniqueWithoutUsersInput[]
-  updateMany?: Prisma.github_connectionsUpdateManyWithWhereWithoutUsersInput | Prisma.github_connectionsUpdateManyWithWhereWithoutUsersInput[]
+  update?: Prisma.github_connectionsUpdateWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsUpdateWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput[]
+  updateMany?: Prisma.github_connectionsUpdateManyWithWhereWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsUpdateManyWithWhereWithoutUsers_github_connections_id_userTousersInput[]
   deleteMany?: Prisma.github_connectionsScalarWhereInput | Prisma.github_connectionsScalarWhereInput[]
 }
 
-export type github_connectionsUncheckedUpdateManyWithoutUsersNestedInput = {
-  create?: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsersInput, Prisma.github_connectionsUncheckedCreateWithoutUsersInput> | Prisma.github_connectionsCreateWithoutUsersInput[] | Prisma.github_connectionsUncheckedCreateWithoutUsersInput[]
-  connectOrCreate?: Prisma.github_connectionsCreateOrConnectWithoutUsersInput | Prisma.github_connectionsCreateOrConnectWithoutUsersInput[]
-  upsert?: Prisma.github_connectionsUpsertWithWhereUniqueWithoutUsersInput | Prisma.github_connectionsUpsertWithWhereUniqueWithoutUsersInput[]
-  createMany?: Prisma.github_connectionsCreateManyUsersInputEnvelope
+export type github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput = {
+  create?: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput, Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput> | Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput[] | Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput[]
+  connectOrCreate?: Prisma.github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput[]
+  upsert?: Prisma.github_connectionsUpsertWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsUpsertWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput[]
+  createMany?: Prisma.github_connectionsCreateManyUsers_github_connections_id_userTousersInputEnvelope
   set?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
   disconnect?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
   delete?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
   connect?: Prisma.github_connectionsWhereUniqueInput | Prisma.github_connectionsWhereUniqueInput[]
-  update?: Prisma.github_connectionsUpdateWithWhereUniqueWithoutUsersInput | Prisma.github_connectionsUpdateWithWhereUniqueWithoutUsersInput[]
-  updateMany?: Prisma.github_connectionsUpdateManyWithWhereWithoutUsersInput | Prisma.github_connectionsUpdateManyWithWhereWithoutUsersInput[]
+  update?: Prisma.github_connectionsUpdateWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsUpdateWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput[]
+  updateMany?: Prisma.github_connectionsUpdateManyWithWhereWithoutUsers_github_connections_id_userTousersInput | Prisma.github_connectionsUpdateManyWithWhereWithoutUsers_github_connections_id_userTousersInput[]
   deleteMany?: Prisma.github_connectionsScalarWhereInput | Prisma.github_connectionsScalarWhereInput[]
 }
 
 export type github_connectionsCreateWithoutProjectsInput = {
   id?: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch?: string
@@ -544,20 +521,19 @@ export type github_connectionsCreateWithoutProjectsInput = {
   last_synced_at?: Date | string | null
   connected_at?: Date | string
   status?: string
-  users: Prisma.usersCreateNestedOneWithoutGithub_connectionsInput
+  users_github_connections_id_userTousers: Prisma.usersCreateNestedOneWithoutGithub_connections_github_connections_id_userTousersInput
 }
 
 export type github_connectionsUncheckedCreateWithoutProjectsInput = {
   id?: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch?: string
   last_synced_sha?: string | null
   last_synced_at?: Date | string | null
-  connected_by_user_id: string
   connected_at?: Date | string
   status?: string
+  id_user: string
 }
 
 export type github_connectionsCreateOrConnectWithoutProjectsInput = {
@@ -578,7 +554,6 @@ export type github_connectionsUpdateToOneWithWhereWithoutProjectsInput = {
 
 export type github_connectionsUpdateWithoutProjectsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
@@ -586,25 +561,23 @@ export type github_connectionsUpdateWithoutProjectsInput = {
   last_synced_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   connected_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
-  users?: Prisma.usersUpdateOneRequiredWithoutGithub_connectionsNestedInput
+  users_github_connections_id_userTousers?: Prisma.usersUpdateOneRequiredWithoutGithub_connections_github_connections_id_userTousersNestedInput
 }
 
 export type github_connectionsUncheckedUpdateWithoutProjectsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
   last_synced_sha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   last_synced_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  connected_by_user_id?: Prisma.StringFieldUpdateOperationsInput | string
   connected_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
+  id_user?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
-export type github_connectionsCreateWithoutUsersInput = {
+export type github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput = {
   id?: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch?: string
@@ -615,10 +588,9 @@ export type github_connectionsCreateWithoutUsersInput = {
   projects: Prisma.projectsCreateNestedOneWithoutGithub_connectionsInput
 }
 
-export type github_connectionsUncheckedCreateWithoutUsersInput = {
+export type github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput = {
   id?: string
   project_id: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch?: string
@@ -628,30 +600,30 @@ export type github_connectionsUncheckedCreateWithoutUsersInput = {
   status?: string
 }
 
-export type github_connectionsCreateOrConnectWithoutUsersInput = {
+export type github_connectionsCreateOrConnectWithoutUsers_github_connections_id_userTousersInput = {
   where: Prisma.github_connectionsWhereUniqueInput
-  create: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsersInput, Prisma.github_connectionsUncheckedCreateWithoutUsersInput>
+  create: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput, Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput>
 }
 
-export type github_connectionsCreateManyUsersInputEnvelope = {
-  data: Prisma.github_connectionsCreateManyUsersInput | Prisma.github_connectionsCreateManyUsersInput[]
+export type github_connectionsCreateManyUsers_github_connections_id_userTousersInputEnvelope = {
+  data: Prisma.github_connectionsCreateManyUsers_github_connections_id_userTousersInput | Prisma.github_connectionsCreateManyUsers_github_connections_id_userTousersInput[]
   skipDuplicates?: boolean
 }
 
-export type github_connectionsUpsertWithWhereUniqueWithoutUsersInput = {
+export type github_connectionsUpsertWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput = {
   where: Prisma.github_connectionsWhereUniqueInput
-  update: Prisma.XOR<Prisma.github_connectionsUpdateWithoutUsersInput, Prisma.github_connectionsUncheckedUpdateWithoutUsersInput>
-  create: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsersInput, Prisma.github_connectionsUncheckedCreateWithoutUsersInput>
+  update: Prisma.XOR<Prisma.github_connectionsUpdateWithoutUsers_github_connections_id_userTousersInput, Prisma.github_connectionsUncheckedUpdateWithoutUsers_github_connections_id_userTousersInput>
+  create: Prisma.XOR<Prisma.github_connectionsCreateWithoutUsers_github_connections_id_userTousersInput, Prisma.github_connectionsUncheckedCreateWithoutUsers_github_connections_id_userTousersInput>
 }
 
-export type github_connectionsUpdateWithWhereUniqueWithoutUsersInput = {
+export type github_connectionsUpdateWithWhereUniqueWithoutUsers_github_connections_id_userTousersInput = {
   where: Prisma.github_connectionsWhereUniqueInput
-  data: Prisma.XOR<Prisma.github_connectionsUpdateWithoutUsersInput, Prisma.github_connectionsUncheckedUpdateWithoutUsersInput>
+  data: Prisma.XOR<Prisma.github_connectionsUpdateWithoutUsers_github_connections_id_userTousersInput, Prisma.github_connectionsUncheckedUpdateWithoutUsers_github_connections_id_userTousersInput>
 }
 
-export type github_connectionsUpdateManyWithWhereWithoutUsersInput = {
+export type github_connectionsUpdateManyWithWhereWithoutUsers_github_connections_id_userTousersInput = {
   where: Prisma.github_connectionsScalarWhereInput
-  data: Prisma.XOR<Prisma.github_connectionsUpdateManyMutationInput, Prisma.github_connectionsUncheckedUpdateManyWithoutUsersInput>
+  data: Prisma.XOR<Prisma.github_connectionsUpdateManyMutationInput, Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersInput>
 }
 
 export type github_connectionsScalarWhereInput = {
@@ -660,21 +632,19 @@ export type github_connectionsScalarWhereInput = {
   NOT?: Prisma.github_connectionsScalarWhereInput | Prisma.github_connectionsScalarWhereInput[]
   id?: Prisma.UuidFilter<"github_connections"> | string
   project_id?: Prisma.UuidFilter<"github_connections"> | string
-  installation_id?: Prisma.StringFilter<"github_connections"> | string
   repo_owner?: Prisma.StringFilter<"github_connections"> | string
   repo_name?: Prisma.StringFilter<"github_connections"> | string
   default_branch?: Prisma.StringFilter<"github_connections"> | string
   last_synced_sha?: Prisma.StringNullableFilter<"github_connections"> | string | null
   last_synced_at?: Prisma.DateTimeNullableFilter<"github_connections"> | Date | string | null
-  connected_by_user_id?: Prisma.UuidFilter<"github_connections"> | string
   connected_at?: Prisma.DateTimeFilter<"github_connections"> | Date | string
   status?: Prisma.StringFilter<"github_connections"> | string
+  id_user?: Prisma.UuidFilter<"github_connections"> | string
 }
 
-export type github_connectionsCreateManyUsersInput = {
+export type github_connectionsCreateManyUsers_github_connections_id_userTousersInput = {
   id?: string
   project_id: string
-  installation_id: string
   repo_owner: string
   repo_name: string
   default_branch?: string
@@ -684,9 +654,8 @@ export type github_connectionsCreateManyUsersInput = {
   status?: string
 }
 
-export type github_connectionsUpdateWithoutUsersInput = {
+export type github_connectionsUpdateWithoutUsers_github_connections_id_userTousersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
@@ -697,10 +666,9 @@ export type github_connectionsUpdateWithoutUsersInput = {
   projects?: Prisma.projectsUpdateOneRequiredWithoutGithub_connectionsNestedInput
 }
 
-export type github_connectionsUncheckedUpdateWithoutUsersInput = {
+export type github_connectionsUncheckedUpdateWithoutUsers_github_connections_id_userTousersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
@@ -710,10 +678,9 @@ export type github_connectionsUncheckedUpdateWithoutUsersInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
-export type github_connectionsUncheckedUpdateManyWithoutUsersInput = {
+export type github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
-  installation_id?: Prisma.StringFieldUpdateOperationsInput | string
   repo_owner?: Prisma.StringFieldUpdateOperationsInput | string
   repo_name?: Prisma.StringFieldUpdateOperationsInput | string
   default_branch?: Prisma.StringFieldUpdateOperationsInput | string
@@ -728,97 +695,92 @@ export type github_connectionsUncheckedUpdateManyWithoutUsersInput = {
 export type github_connectionsSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   project_id?: boolean
-  installation_id?: boolean
   repo_owner?: boolean
   repo_name?: boolean
   default_branch?: boolean
   last_synced_sha?: boolean
   last_synced_at?: boolean
-  connected_by_user_id?: boolean
   connected_at?: boolean
   status?: boolean
-  users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
+  id_user?: boolean
+  users_github_connections_id_userTousers?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["github_connections"]>
 
 export type github_connectionsSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   project_id?: boolean
-  installation_id?: boolean
   repo_owner?: boolean
   repo_name?: boolean
   default_branch?: boolean
   last_synced_sha?: boolean
   last_synced_at?: boolean
-  connected_by_user_id?: boolean
   connected_at?: boolean
   status?: boolean
-  users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
+  id_user?: boolean
+  users_github_connections_id_userTousers?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["github_connections"]>
 
 export type github_connectionsSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   project_id?: boolean
-  installation_id?: boolean
   repo_owner?: boolean
   repo_name?: boolean
   default_branch?: boolean
   last_synced_sha?: boolean
   last_synced_at?: boolean
-  connected_by_user_id?: boolean
   connected_at?: boolean
   status?: boolean
-  users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
+  id_user?: boolean
+  users_github_connections_id_userTousers?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["github_connections"]>
 
 export type github_connectionsSelectScalar = {
   id?: boolean
   project_id?: boolean
-  installation_id?: boolean
   repo_owner?: boolean
   repo_name?: boolean
   default_branch?: boolean
   last_synced_sha?: boolean
   last_synced_at?: boolean
-  connected_by_user_id?: boolean
   connected_at?: boolean
   status?: boolean
+  id_user?: boolean
 }
 
-export type github_connectionsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "project_id" | "installation_id" | "repo_owner" | "repo_name" | "default_branch" | "last_synced_sha" | "last_synced_at" | "connected_by_user_id" | "connected_at" | "status", ExtArgs["result"]["github_connections"]>
+export type github_connectionsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "project_id" | "repo_owner" | "repo_name" | "default_branch" | "last_synced_sha" | "last_synced_at" | "connected_at" | "status" | "id_user", ExtArgs["result"]["github_connections"]>
 export type github_connectionsInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
+  users_github_connections_id_userTousers?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }
 export type github_connectionsIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
+  users_github_connections_id_userTousers?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }
 export type github_connectionsIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
+  users_github_connections_id_userTousers?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   projects?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
 }
 
 export type $github_connectionsPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "github_connections"
   objects: {
-    users: Prisma.$usersPayload<ExtArgs>
+    users_github_connections_id_userTousers: Prisma.$usersPayload<ExtArgs>
     projects: Prisma.$projectsPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     project_id: string
-    installation_id: string
     repo_owner: string
     repo_name: string
     default_branch: string
     last_synced_sha: string | null
     last_synced_at: Date | null
-    connected_by_user_id: string
     connected_at: Date
     status: string
+    id_user: string
   }, ExtArgs["result"]["github_connections"]>
   composites: {}
 }
@@ -1213,7 +1175,7 @@ readonly fields: github_connectionsFieldRefs;
  */
 export interface Prisma__github_connectionsClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  users<T extends Prisma.usersDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.usersDefaultArgs<ExtArgs>>): Prisma.Prisma__usersClient<runtime.Types.Result.GetResult<Prisma.$usersPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  users_github_connections_id_userTousers<T extends Prisma.usersDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.usersDefaultArgs<ExtArgs>>): Prisma.Prisma__usersClient<runtime.Types.Result.GetResult<Prisma.$usersPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   projects<T extends Prisma.projectsDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.projectsDefaultArgs<ExtArgs>>): Prisma.Prisma__projectsClient<runtime.Types.Result.GetResult<Prisma.$projectsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1246,15 +1208,14 @@ export interface Prisma__github_connectionsClient<T, Null = never, ExtArgs exten
 export interface github_connectionsFieldRefs {
   readonly id: Prisma.FieldRef<"github_connections", 'String'>
   readonly project_id: Prisma.FieldRef<"github_connections", 'String'>
-  readonly installation_id: Prisma.FieldRef<"github_connections", 'String'>
   readonly repo_owner: Prisma.FieldRef<"github_connections", 'String'>
   readonly repo_name: Prisma.FieldRef<"github_connections", 'String'>
   readonly default_branch: Prisma.FieldRef<"github_connections", 'String'>
   readonly last_synced_sha: Prisma.FieldRef<"github_connections", 'String'>
   readonly last_synced_at: Prisma.FieldRef<"github_connections", 'DateTime'>
-  readonly connected_by_user_id: Prisma.FieldRef<"github_connections", 'String'>
   readonly connected_at: Prisma.FieldRef<"github_connections", 'DateTime'>
   readonly status: Prisma.FieldRef<"github_connections", 'String'>
+  readonly id_user: Prisma.FieldRef<"github_connections", 'String'>
 }
     
 

@@ -16,8 +16,6 @@ model commits {
   author_username String?  @db.VarChar(255)
   authored_at     DateTime @db.Timestamptz(6)
   url             String
-  additions       Int?
-  deletions       Int?
   created_at      DateTime @default(now()) @db.Timestamptz(6)
   projects        projects @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -27,21 +25,20 @@ model commits {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model github_connections {
-  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  project_id           String    @unique @db.Uuid
-  installation_id      String    @db.VarChar(255)
-  repo_owner           String    @db.VarChar(255)
-  repo_name            String    @db.VarChar(255)
-  default_branch       String    @default("main") @db.VarChar(255)
-  last_synced_sha      String?   @db.VarChar(255)
-  last_synced_at       DateTime? @db.Timestamptz(6)
-  connected_by_user_id String    @db.Uuid
-  connected_at         DateTime  @default(now()) @db.Timestamptz(6)
-  status               String    @default("active") @db.VarChar(20)
-  users                users     @relation(fields: [connected_by_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  projects             projects  @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id                              String    @unique @db.Uuid
+  repo_owner                              String    @db.VarChar(255)
+  repo_name                               String    @db.VarChar(255)
+  default_branch                          String    @default("main") @db.VarChar(255)
+  last_synced_sha                         String?   @db.VarChar(255)
+  last_synced_at                          DateTime? @db.Timestamptz(6)
+  connected_at                            DateTime  @default(now()) @db.Timestamptz(6)
+  status                                  String    @default("active") @db.VarChar(20)
+  id_user                                 String    @db.Uuid
+  users_github_connections_id_userTousers users     @relation("github_connections_id_userTousers", fields: [id_user], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  projects                                projects  @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([connected_by_user_id], map: "idx_github_connections_connected_by_user_id")
+  @@index([id_user], map: "idx_github_connections_id_user")
 }
 
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
@@ -96,14 +93,16 @@ model summary {
 }
 
 model users {
-  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email              String               @unique @db.VarChar(255)
-  full_name          String?              @db.VarChar(255)
-  username           String?              @db.VarChar(255)
-  password_hash      String
-  created_at         DateTime             @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime             @default(now()) @db.Timestamptz(6)
-  github_connections github_connections[]
-  projects           projects[]
-  refresh_tokens     refresh_tokens[]
+  id                                                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                                                String               @unique @db.VarChar(255)
+  full_name                                            String?              @db.VarChar(255)
+  username                                             String?              @db.VarChar(255)
+  password_hash                                        String
+  created_at                                           DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at                                           DateTime             @default(now()) @db.Timestamptz(6)
+  github_installation_id                               String?              @db.VarChar(20)
+  github_connected_at                                  DateTime?            @db.Timestamptz(6)
+  github_connections_github_connections_id_userTousers github_connections[] @relation("github_connections_id_userTousers")
+  projects                                             projects[]
+  refresh_tokens                                       refresh_tokens[]
 }

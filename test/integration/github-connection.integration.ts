@@ -5,7 +5,6 @@ import {
   GET as getConnection,
 } from "@/app/api/projects/[project_id]/github-connection/route";
 import { GET as listCommits } from "@/app/api/projects/[project_id]/github-connection/commits/route";
-import { POST as createInstallUrl } from "@/app/api/projects/[project_id]/github-connection/install-url/route";
 import { prisma } from "@/lib/prisma";
 import { truncateAll } from "./db";
 import {
@@ -50,12 +49,6 @@ describe("auth", () => {
       projectParams(id),
     );
     expect(remove.status).toBe(401);
-
-    const install = await createInstallUrl(
-      getRequest(`/api/projects/${id}/github-connection/install-url`),
-      projectParams(id),
-    );
-    expect(install.status).toBe(401);
 
     const commits = await listCommits(
       getRequest(`/api/projects/${id}/github-connection/commits`),
@@ -128,10 +121,19 @@ describe("GET /api/projects/{project_id}/github-connection", () => {
 });
 
 describe("DELETE /api/projects/{project_id}/github-connection", () => {
-  it("removes the connection row", async () => {
+  it("removes the connection row and its synced commits", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
+    await prisma.commits.create({
+      data: {
+        project_id: project.id,
+        sha: "a".repeat(40),
+        message: "commit",
+        authored_at: new Date("2026-01-01T00:00:00.000Z"),
+        url: "https://github.com/adadev/myproject/commit/aaaa",
+      },
+    });
 
     const response = await deleteConnection(
       getRequest(`/api/projects/${project.id}/github-connection`, user.accessCookie),
@@ -142,6 +144,9 @@ describe("DELETE /api/projects/{project_id}/github-connection", () => {
     await expect(
       prisma.github_connections.findUnique({ where: { project_id: project.id } }),
     ).resolves.toBeNull();
+    await expect(
+      prisma.commits.count({ where: { project_id: project.id } }),
+    ).resolves.toBe(0);
   });
 
   it("is idempotent when there is no connection", async () => {
@@ -179,45 +184,6 @@ describe("DELETE /api/projects/{project_id}/github-connection", () => {
   });
 });
 
-describe("POST /api/projects/{project_id}/github-connection/install-url", () => {
-  it("returns a signed GitHub install url", async () => {
-    const user = await registerUser();
-    const project = await createProjectFor(user);
-
-    const response = await createInstallUrl(
-      getRequest(`/api/projects/${project.id}/github-connection/install-url`, user.accessCookie),
-      projectParams(project.id),
-    );
-
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { install_url: string };
-    expect(body.install_url).toContain("https://github.com/apps/");
-    expect(body.install_url).toContain("state=");
-  });
-
-  it("returns 404 for an unknown project and 403 for another user's", async () => {
-    const owner = await registerUser();
-    const intruder = await registerUser();
-    const project = await createProjectFor(owner);
-    const unknown = crypto.randomUUID();
-
-    const missing = await createInstallUrl(
-      getRequest(`/api/projects/${unknown}/github-connection/install-url`, owner.accessCookie),
-      projectParams(unknown),
-    );
-    expect(missing.status).toBe(404);
-
-    const forbidden = await createInstallUrl(
-      getRequest(
-        `/api/projects/${project.id}/github-connection/install-url`,
-        intruder.accessCookie,
-      ),
-      projectParams(project.id),
-    );
-    expect(forbidden.status).toBe(403);
-  });
-});
-
 describe("GET /api/projects/{project_id}/github-connection/commits", () => {
   async function seedCommit(
     projectId: string,
@@ -238,7 +204,7 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
     });
   }
 
-  it("returns 409 when there is no connection", async () => {
+  it("returns 400 when there is no connection", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
 
@@ -250,7 +216,7 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
       projectParams(project.id),
     );
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(400);
   });
 
   it("returns an empty list when nothing has been synced", async () => {
@@ -267,10 +233,13 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
     );
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ commits: [] });
+    await expect(response.json()).resolves.toEqual({
+      commits: [],
+      has_more: false,
+    });
   });
 
-  it("returns commits newest first and honors the limit", async () => {
+  it("returns commits newest first and honors limit, offset, and has_more", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
@@ -285,8 +254,12 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
       projectParams(project.id),
     );
     expect(all.status).toBe(200);
-    const allBody = (await all.json()) as { commits: { message: string }[] };
+    const allBody = (await all.json()) as {
+      commits: { message: string }[];
+      has_more: boolean;
+    };
     expect(allBody.commits.map((c) => c.message)).toEqual(["newer", "older"]);
+    expect(allBody.has_more).toBe(false);
 
     const limited = await listCommits(
       getRequest(
@@ -295,8 +268,26 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
       ),
       projectParams(project.id),
     );
-    const limitedBody = (await limited.json()) as { commits: unknown[] };
-    expect(limitedBody.commits).toHaveLength(1);
+    const limitedBody = (await limited.json()) as {
+      commits: { message: string }[];
+      has_more: boolean;
+    };
+    expect(limitedBody.commits.map((c) => c.message)).toEqual(["newer"]);
+    expect(limitedBody.has_more).toBe(true);
+
+    const offset = await listCommits(
+      getRequest(
+        `/api/projects/${project.id}/github-connection/commits?limit=1&offset=1`,
+        user.accessCookie,
+      ),
+      projectParams(project.id),
+    );
+    const offsetBody = (await offset.json()) as {
+      commits: { message: string }[];
+      has_more: boolean;
+    };
+    expect(offsetBody.commits.map((c) => c.message)).toEqual(["older"]);
+    expect(offsetBody.has_more).toBe(false);
   });
 
   it("returns 404 for an unknown project and 403 for another user's", async () => {

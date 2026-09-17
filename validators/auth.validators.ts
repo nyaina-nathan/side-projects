@@ -21,11 +21,11 @@ const loginSchema = z.strictObject({
 });
 
 export function validateSignup(body: unknown): SignupInput {
-  return validate(signupSchema, body, SIGNUP_FIELDS);
+  return validate(signupSchema, body, SIGNUP_FIELDS, "auth");
 }
 
 export function validateLogin(body: unknown): LoginInput {
-  return validate(loginSchema, body, LOGIN_FIELDS);
+  return validate(loginSchema, body, LOGIN_FIELDS, "auth");
 }
 
 export function validateRefreshToken(value: unknown): string {

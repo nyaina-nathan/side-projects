@@ -14,7 +14,13 @@ const prismaMock = vi.hoisted(() => ({
   commits: {
     findMany: vi.fn(),
     createMany: vi.fn(),
+    deleteMany: vi.fn(),
   },
+  users: {
+    findUnique: vi.fn(),
+    update: vi.fn(),
+  },
+  $transaction: vi.fn(),
 }));
 
 const githubMock = vi.hoisted(() => ({
@@ -30,13 +36,16 @@ vi.mock("@/lib/github", () => githubMock);
 
 import {
   completeGithubInstallation,
+  connectGithubRepo,
   createGithubInstallUrl,
   deleteGithubConnection,
   getGithubConnection,
   listGithubCommits,
+  listGithubRepos,
   syncGithubConnection,
 } from "@/services/github.services";
 import {
+  validateConnectGithubRepo,
   validateGithubCallbackQuery,
   validateListCommits,
 } from "@/validators/github.validators";
@@ -56,7 +65,7 @@ const projectRow = {
 const connectionRow = {
   id: "conn-1",
   project_id: PROJECT_ID,
-  installation_id: "123456",
+  id_user: USER_ID,
   repo_owner: "adadev",
   repo_name: "myproject",
   default_branch: "main",
@@ -75,15 +84,7 @@ const commitRow = {
   author_username: "adadev",
   authored_at: new Date("2026-01-02T00:00:00.000Z"),
   url: "https://github.com/adadev/myproject/commit/aaaa",
-  additions: 42,
-  deletions: 7,
   created_at: new Date("2026-01-02T01:00:00.000Z"),
-};
-
-const repo = {
-  owner: { login: "adadev" },
-  name: "myproject",
-  default_branch: "main",
 };
 
 function getError(fn: () => unknown): AppError {
@@ -170,43 +171,37 @@ describe("deleteGithubConnection", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("deletes the connection for the owned project", async () => {
+  it("deletes the connection and its commits for the owned project", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.deleteMany.mockResolvedValue({ count: 1 });
+    prismaMock.commits.deleteMany.mockResolvedValue({ count: 3 });
+    prismaMock.$transaction.mockResolvedValue([]);
 
     await deleteGithubConnection(USER_ID, PROJECT_ID);
 
+    expect(prismaMock.commits.deleteMany).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+    });
     expect(prismaMock.github_connections.deleteMany).toHaveBeenCalledWith({
       where: { project_id: PROJECT_ID },
     });
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("createGithubInstallUrl", () => {
-  it("throws 404 when the project does not exist", async () => {
-    prismaMock.projects.findUnique.mockResolvedValue(null);
-
-    await expect(
-      createGithubInstallUrl(USER_ID, PROJECT_ID),
-    ).rejects.toMatchObject({ status: 404 });
-  });
-
   it("signs the state and builds the install url", async () => {
-    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     githubMock.generateSignedState.mockResolvedValue("signed-state");
     githubMock.buildGithubInstallUrl.mockReturnValue(
       "https://github.com/apps/app/installations/new?state=signed-state",
     );
 
-    await expect(
-      createGithubInstallUrl(USER_ID, PROJECT_ID),
-    ).resolves.toEqual({
+    await expect(createGithubInstallUrl(USER_ID)).resolves.toEqual({
       install_url:
         "https://github.com/apps/app/installations/new?state=signed-state",
     });
 
     expect(githubMock.generateSignedState).toHaveBeenCalledWith({
-      projectId: PROJECT_ID,
       userId: USER_ID,
     });
     expect(githubMock.buildGithubInstallUrl).toHaveBeenCalledWith(
@@ -231,7 +226,6 @@ describe("completeGithubInstallation", () => {
 
   it("throws 403 when the state user differs from the token user", async () => {
     githubMock.verifySignedState.mockResolvedValue({
-      projectId: PROJECT_ID,
       userId: "someone-else",
     });
 
@@ -240,71 +234,297 @@ describe("completeGithubInstallation", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("throws 404 when the project does not exist", async () => {
+  it("throws 502 and stores nothing when the installation is not accessible", async () => {
     githubMock.verifySignedState.mockResolvedValue({
-      projectId: PROJECT_ID,
       userId: USER_ID,
     });
-    prismaMock.projects.findUnique.mockResolvedValue(null);
-
-    await expect(
-      completeGithubInstallation(USER_ID, input),
-    ).rejects.toMatchObject({ status: 404 });
-  });
-
-  it("throws 502 when GitHub authentication fails", async () => {
-    githubMock.verifySignedState.mockResolvedValue({
-      projectId: PROJECT_ID,
-      userId: USER_ID,
-    });
-    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
-    githubMock.listInstallationRepos.mockRejectedValue(new Error("nope"));
+    githubMock.listInstallationRepos.mockRejectedValue(new Error("not found"));
 
     await expect(
       completeGithubInstallation(USER_ID, input),
     ).rejects.toMatchObject({ status: 502 });
+
+    expect(prismaMock.users.update).not.toHaveBeenCalled();
   });
 
-  it("throws 409 when no repositories are authorized", async () => {
+  it("verifies the installation and stores it on the user", async () => {
     githubMock.verifySignedState.mockResolvedValue({
-      projectId: PROJECT_ID,
       userId: USER_ID,
     });
-    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     githubMock.listInstallationRepos.mockResolvedValue([]);
+    prismaMock.users.update.mockResolvedValue({ id: USER_ID });
+
+    await expect(completeGithubInstallation(USER_ID, input)).resolves.toBeUndefined();
+
+    expect(githubMock.listInstallationRepos).toHaveBeenCalledWith(123456);
+    expect(prismaMock.users.update).toHaveBeenCalledWith({
+      where: { id: USER_ID },
+      data: {
+        github_installation_id: "123456",
+        github_connected_at: expect.any(Date),
+      },
+    });
+  });
+});
+
+describe("listGithubRepos", () => {
+  const repos = [
+    {
+      id: 1,
+      name: "myproject",
+      full_name: "adadev/myproject",
+      owner: { login: "adadev" },
+      private: false,
+      default_branch: "main",
+      html_url: "https://github.com/adadev/myproject",
+      description: "A project",
+      updated_at: "2026-01-02T00:00:00.000Z",
+    },
+  ];
+
+  it("throws 400 when the user has no GitHub installation", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: null,
+    });
+
+    await expect(listGithubRepos(USER_ID)).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
+  it("maps the installation repositories", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockResolvedValue(repos);
+
+    await expect(listGithubRepos(USER_ID)).resolves.toEqual({
+      repos: [
+        {
+          id: 1,
+          name: "myproject",
+          full_name: "adadev/myproject",
+          owner: "adadev",
+          private: false,
+          default_branch: "main",
+          html_url: "https://github.com/adadev/myproject",
+          description: "A project",
+          updated_at: "2026-01-02T00:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(githubMock.listInstallationRepos).toHaveBeenCalledWith(123456);
+  });
+
+  it("throws 502 when GitHub authentication fails", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockRejectedValue(new Error("nope"));
+
+    await expect(listGithubRepos(USER_ID)).rejects.toMatchObject({
+      status: 502,
+    });
+  });
+});
+
+describe("connectGithubRepo", () => {
+  const input = { repo_full_name: "adadev/myproject" };
+  const repos = [
+    {
+      id: 1,
+      name: "myproject",
+      full_name: "adadev/myproject",
+      owner: { login: "adadev" },
+      private: false,
+      default_branch: "main",
+      html_url: "https://github.com/adadev/myproject",
+      description: null,
+      updated_at: null,
+    },
+  ];
+
+  it("throws 404 when the project does not exist", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(null);
 
     await expect(
-      completeGithubInstallation(USER_ID, input),
-    ).rejects.toMatchObject({ status: 409 });
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("upserts the connection and returns the project id", async () => {
-    githubMock.verifySignedState.mockResolvedValue({
-      projectId: PROJECT_ID,
-      userId: USER_ID,
+  it("throws 403 when the project belongs to another user", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue({
+      ...projectRow,
+      user_id: "someone-else",
     });
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("throws 400 when the user has no GitHub installation", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
-    githubMock.listInstallationRepos.mockResolvedValue([repo]);
-    prismaMock.github_connections.upsert.mockResolvedValue(connectionRow);
-
-    await expect(completeGithubInstallation(USER_ID, input)).resolves.toEqual({
-      projectId: PROJECT_ID,
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: null,
     });
 
-    expect(prismaMock.github_connections.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { project_id: PROJECT_ID },
-        create: expect.objectContaining({
-          project_id: PROJECT_ID,
-          connected_by_user_id: USER_ID,
-          installation_id: "123456",
-          repo_owner: "adadev",
-          repo_name: "myproject",
-          default_branch: "main",
-          status: "active",
-        }),
-      }),
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("throws 502 when GitHub authentication fails", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockRejectedValue(new Error("nope"));
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 502 });
+  });
+
+  it("throws 400 when the repository is not authorized", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockResolvedValue([
+      { ...repos[0], full_name: "other/repo" },
+    ]);
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  const commits = [
+    {
+      sha: "a".repeat(40),
+      message: "newer",
+      author: {
+        name: "Ada",
+        email: "ada@example.com",
+        date: "2026-01-02T00:00:00.000Z",
+      },
+      author_username: "adadev",
+      html_url: "https://github.com/adadev/myproject/commit/aaaa",
+    },
+    {
+      sha: "b".repeat(40),
+      message: "older",
+      author: {
+        name: "Ada",
+        email: "ada@example.com",
+        date: "2026-01-01T00:00:00.000Z",
+      },
+      author_username: "adadev",
+      html_url: "https://github.com/adadev/myproject/commit/bbbb",
+    },
+  ];
+
+  function mockConnectDeps(existing: unknown = null) {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.listInstallationRepos.mockResolvedValue(repos);
+    prismaMock.github_connections.findUnique.mockResolvedValue(existing);
+    prismaMock.github_connections.upsert.mockResolvedValue(connectionRow);
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
+    prismaMock.commits.createMany.mockResolvedValue({ count: 2 });
+    prismaMock.github_connections.update.mockResolvedValue(connectionRow);
+  }
+
+  it("upserts the connection, runs a full sync, and returns the status", async () => {
+    mockConnectDeps();
+
+    await expect(
+      connectGithubRepo(USER_ID, PROJECT_ID, input),
+    ).resolves.toMatchObject({
+      connected: true,
+      repo_owner: "adadev",
+      repo_name: "myproject",
+      default_branch: "main",
+      status: "active",
+      last_synced_sha: commits[0].sha,
+    });
+
+    expect(githubMock.listInstallationRepos).toHaveBeenCalledWith(123456);
+    expect(githubMock.fetchCommitsSince).toHaveBeenCalledWith(
+      123456,
+      "adadev",
+      "myproject",
+      {},
     );
+
+    expect(prismaMock.commits.deleteMany).not.toHaveBeenCalled();
+    expect(prismaMock.commits.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          project_id: PROJECT_ID,
+          sha: commits[0].sha,
+          message: "newer",
+          author_name: "Ada",
+          author_username: "adadev",
+          authored_at: new Date("2026-01-02T00:00:00.000Z"),
+          url: "https://github.com/adadev/myproject/commit/aaaa",
+        },
+        {
+          project_id: PROJECT_ID,
+          sha: commits[1].sha,
+          message: "older",
+          author_name: "Ada",
+          author_username: "adadev",
+          authored_at: new Date("2026-01-01T00:00:00.000Z"),
+          url: "https://github.com/adadev/myproject/commit/bbbb",
+        },
+      ],
+      skipDuplicates: true,
+    });
+    expect(prismaMock.github_connections.upsert).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+      create: {
+        project_id: PROJECT_ID,
+        id_user: USER_ID,
+        repo_owner: "adadev",
+        repo_name: "myproject",
+        default_branch: "main",
+        status: "active",
+      },
+      update: expect.objectContaining({
+        id_user: USER_ID,
+        repo_owner: "adadev",
+        repo_name: "myproject",
+        default_branch: "main",
+        status: "active",
+      }),
+    });
+  });
+
+  it("clears existing commits when switching repositories", async () => {
+    mockConnectDeps({
+      ...connectionRow,
+      repo_owner: "other",
+      repo_name: "oldrepo",
+    });
+
+    await connectGithubRepo(USER_ID, PROJECT_ID, input);
+
+    expect(prismaMock.commits.deleteMany).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+    });
+  });
+
+  it("keeps existing commits when reconnecting the same repository", async () => {
+    mockConnectDeps(connectionRow);
+
+    await connectGithubRepo(USER_ID, PROJECT_ID, input);
+
+    expect(prismaMock.commits.deleteMany).not.toHaveBeenCalled();
   });
 });
 
@@ -314,12 +534,14 @@ describe("syncGithubConnection", () => {
       sha: "a".repeat(40),
       message: "newer",
       author: { name: "Ada", email: "ada@example.com", date: "2026-01-02T00:00:00.000Z" },
+      author_username: "adadev",
       html_url: "https://github.com/adadev/myproject/commit/aaaa",
     },
     {
       sha: "b".repeat(40),
       message: "older",
       author: { name: "Ada", email: "ada@example.com", date: "2026-01-01T00:00:00.000Z" },
+      author_username: "adadev",
       html_url: "https://github.com/adadev/myproject/commit/bbbb",
     },
   ];
@@ -343,16 +565,16 @@ describe("syncGithubConnection", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("throws 409 when there is no connection", async () => {
+  it("throws 400 when there is no connection", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(null);
 
     await expect(
       syncGithubConnection(USER_ID, PROJECT_ID),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 400 });
   });
 
-  it("throws 409 when the connection is not active", async () => {
+  it("throws 400 when the connection is not active", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue({
       ...connectionRow,
@@ -362,15 +584,30 @@ describe("syncGithubConnection", () => {
     await expect(
       syncGithubConnection(USER_ID, PROJECT_ID),
     ).rejects.toMatchObject({
-      status: 409,
+      status: 400,
       message: "GitHub connection is error. Please reconnect.",
     });
+  });
+
+  it("throws 400 when the user has no GitHub installation", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: null,
+    });
+
+    await expect(
+      syncGithubConnection(USER_ID, PROJECT_ID),
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns zeros and writes nothing when there are no commits", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
-    githubMock.fetchCommitsSince.mockResolvedValue([]);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits: [], reachedUntilSha: false });
 
     await expect(syncGithubConnection(USER_ID, PROJECT_ID)).resolves.toEqual({
       new_commits: 0,
@@ -385,11 +622,21 @@ describe("syncGithubConnection", () => {
   it("persists commits and updates the sync metadata", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
-    githubMock.fetchCommitsSince.mockResolvedValue(commits);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
     prismaMock.commits.createMany.mockResolvedValue({ count: 2 });
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
 
     const result = await syncGithubConnection(USER_ID, PROJECT_ID);
+
+    expect(githubMock.fetchCommitsSince).toHaveBeenCalledWith(
+      123456,
+      "adadev",
+      "myproject",
+      {},
+    );
 
     expect(prismaMock.commits.createMany).toHaveBeenCalledWith({
       data: [
@@ -398,6 +645,7 @@ describe("syncGithubConnection", () => {
           sha: commits[0].sha,
           message: "newer",
           author_name: "Ada",
+          author_username: "adadev",
           authored_at: new Date("2026-01-02T00:00:00.000Z"),
           url: "https://github.com/adadev/myproject/commit/aaaa",
         },
@@ -406,6 +654,7 @@ describe("syncGithubConnection", () => {
           sha: commits[1].sha,
           message: "older",
           author_name: "Ada",
+          author_username: "adadev",
           authored_at: new Date("2026-01-01T00:00:00.000Z"),
           url: "https://github.com/adadev/myproject/commit/bbbb",
         },
@@ -425,10 +674,37 @@ describe("syncGithubConnection", () => {
     expect(result.last_synced_at).toEqual(expect.any(String));
   });
 
+  it("fetches incrementally since the last sync timestamp", async () => {
+    const syncedAt = new Date("2026-01-03T00:00:00.000Z");
+    const bufferedSince = new Date(syncedAt.getTime() - 30_000).toISOString();
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.github_connections.findUnique.mockResolvedValue({
+      ...connectionRow,
+      last_synced_sha: "abc123",
+      last_synced_at: syncedAt,
+    });
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits: [], reachedUntilSha: true });
+
+    await syncGithubConnection(USER_ID, PROJECT_ID);
+
+    expect(githubMock.fetchCommitsSince).toHaveBeenCalledWith(
+      123456,
+      "adadev",
+      "myproject",
+      { since: bufferedSince, untilSha: "abc123" },
+    );
+  });
+
   it("reports only the newly inserted commits when duplicates are skipped", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
-    githubMock.fetchCommitsSince.mockResolvedValue(commits);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
+    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
     prismaMock.commits.createMany.mockResolvedValue({ count: 1 });
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
 
@@ -440,6 +716,9 @@ describe("syncGithubConnection", () => {
   it("flags the connection as errored on a GitHub auth failure", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
     githubMock.fetchCommitsSince.mockRejectedValue(
       new Error("401 Bad credentials"),
     );
@@ -458,6 +737,9 @@ describe("syncGithubConnection", () => {
   it("returns 500 on a generic GitHub error without touching the connection", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
+    prismaMock.users.findUnique.mockResolvedValue({
+      github_installation_id: "123456",
+    });
     githubMock.fetchCommitsSince.mockRejectedValue(new Error("boom"));
 
     await expect(
@@ -473,7 +755,7 @@ describe("listGithubCommits", () => {
     prismaMock.projects.findUnique.mockResolvedValue(null);
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20 }),
+      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
     ).rejects.toMatchObject({ status: 404 });
   });
 
@@ -484,30 +766,34 @@ describe("listGithubCommits", () => {
     });
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20 }),
+      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("throws 409 when there is no connection", async () => {
+  it("throws 400 when there is no connection", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(null);
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20 }),
-    ).rejects.toMatchObject({ status: 409 });
+      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
+    ).rejects.toMatchObject({ status: 400 });
   });
 
-  it("returns mapped commits newest first honoring the limit", async () => {
+  it("returns mapped commits newest first honoring limit and offset", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue({ id: "conn-1" });
     prismaMock.commits.findMany.mockResolvedValue([commitRow]);
 
-    const result = await listGithubCommits(USER_ID, PROJECT_ID, { limit: 5 });
+    const result = await listGithubCommits(USER_ID, PROJECT_ID, {
+      limit: 5,
+      offset: 10,
+    });
 
     expect(prismaMock.commits.findMany).toHaveBeenCalledWith({
       where: { project_id: PROJECT_ID },
-      orderBy: { authored_at: "desc" },
-      take: 5,
+      orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
+      skip: 10,
+      take: 6,
     });
     expect(result).toEqual({
       commits: [
@@ -519,12 +805,46 @@ describe("listGithubCommits", () => {
           author_username: "adadev",
           authored_at: "2026-01-02T00:00:00.000Z",
           url: "https://github.com/adadev/myproject/commit/aaaa",
-          additions: 42,
-          deletions: 7,
           created_at: "2026-01-02T01:00:00.000Z",
         },
       ],
+      has_more: false,
     });
+  });
+
+  it("reports has_more when the next page exists", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
+    prismaMock.github_connections.findUnique.mockResolvedValue({ id: "conn-1" });
+    prismaMock.commits.findMany.mockResolvedValue([
+      commitRow,
+      { ...commitRow, id: "commit-2", sha: "b".repeat(40) },
+    ]);
+
+    const result = await listGithubCommits(USER_ID, PROJECT_ID, {
+      limit: 1,
+      offset: 0,
+    });
+
+    expect(prismaMock.commits.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 2 }),
+    );
+    expect(result.commits).toHaveLength(1);
+    expect(result.has_more).toBe(true);
+  });
+});
+
+describe("validateConnectGithubRepo", () => {
+  it("accepts an owner/name repository", () => {
+    expect(
+      validateConnectGithubRepo({ repo_full_name: "adadev/myproject" }),
+    ).toEqual({ repo_full_name: "adadev/myproject" });
+  });
+
+  it("throws 422 for a malformed repository name", () => {
+    expect(
+      getError(() => validateConnectGithubRepo({ repo_full_name: "myproject" }))
+        .status,
+    ).toBe(422);
   });
 });
 
@@ -557,25 +877,35 @@ describe("validateGithubCallbackQuery", () => {
 });
 
 describe("validateListCommits", () => {
-  it("applies the default limit", () => {
-    expect(validateListCommits(new URLSearchParams())).toEqual({ limit: 20 });
-  });
-
-  it("parses a valid limit", () => {
-    expect(validateListCommits(new URLSearchParams("limit=5"))).toEqual({
-      limit: 5,
+  it("applies the default limit and offset", () => {
+    expect(validateListCommits(new URLSearchParams())).toEqual({
+      limit: 20,
+      offset: 0,
     });
   });
 
-  it("falls back to the default for invalid limits", () => {
+  it("parses a valid limit and offset", () => {
+    expect(
+      validateListCommits(new URLSearchParams("limit=5&offset=10")),
+    ).toEqual({ limit: 5, offset: 10 });
+  });
+
+  it("falls back to defaults for invalid values", () => {
     expect(validateListCommits(new URLSearchParams("limit=999"))).toEqual({
       limit: 20,
+      offset: 0,
     });
     expect(validateListCommits(new URLSearchParams("limit=abc"))).toEqual({
       limit: 20,
+      offset: 0,
     });
     expect(validateListCommits(new URLSearchParams("limit=0"))).toEqual({
       limit: 20,
+      offset: 0,
+    });
+    expect(validateListCommits(new URLSearchParams("offset=-1"))).toEqual({
+      limit: 20,
+      offset: 0,
     });
   });
 });

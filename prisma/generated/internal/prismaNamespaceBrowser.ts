@@ -85,8 +85,6 @@ export const CommitsScalarFieldEnum = {
   author_username: 'author_username',
   authored_at: 'authored_at',
   url: 'url',
-  additions: 'additions',
-  deletions: 'deletions',
   created_at: 'created_at'
 } as const
 
@@ -96,15 +94,14 @@ export type CommitsScalarFieldEnum = (typeof CommitsScalarFieldEnum)[keyof typeo
 export const Github_connectionsScalarFieldEnum = {
   id: 'id',
   project_id: 'project_id',
-  installation_id: 'installation_id',
   repo_owner: 'repo_owner',
   repo_name: 'repo_name',
   default_branch: 'default_branch',
   last_synced_sha: 'last_synced_sha',
   last_synced_at: 'last_synced_at',
-  connected_by_user_id: 'connected_by_user_id',
   connected_at: 'connected_at',
-  status: 'status'
+  status: 'status',
+  id_user: 'id_user'
 } as const
 
 export type Github_connectionsScalarFieldEnum = (typeof Github_connectionsScalarFieldEnum)[keyof typeof Github_connectionsScalarFieldEnum]
@@ -162,7 +159,9 @@ export const UsersScalarFieldEnum = {
   username: 'username',
   password_hash: 'password_hash',
   created_at: 'created_at',
-  updated_at: 'updated_at'
+  updated_at: 'updated_at',
+  github_installation_id: 'github_installation_id',
+  github_connected_at: 'github_connected_at'
 } as const
 
 export type UsersScalarFieldEnum = (typeof UsersScalarFieldEnum)[keyof typeof UsersScalarFieldEnum]

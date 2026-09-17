@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AppError, conflict, forbidden, notFound } from "@/lib/errors";
+import { AppError, badRequest, conflict, forbidden, notFound } from "@/lib/errors";
 
 describe("AppError", () => {
   it("sets name, title, status, message and origin", () => {
@@ -44,10 +44,23 @@ describe("forbidden", () => {
   });
 });
 
+describe("badRequest", () => {
+  it("builds a 400 AppError", () => {
+    const error = badRequest("missing field", "validation");
+
+    expect(error).toBeInstanceOf(AppError);
+    expect(error.title).toBe("Bad Request");
+    expect(error.status).toBe(400);
+    expect(error.message).toBe("missing field");
+    expect(error.origin).toBe("validation");
+  });
+});
+
 describe("conflict", () => {
   it("builds a 409 AppError", () => {
     const error = conflict("duplicate", "projects");
 
+    expect(error).toBeInstanceOf(AppError);
     expect(error.title).toBe("Conflict");
     expect(error.status).toBe(409);
     expect(error.message).toBe("duplicate");

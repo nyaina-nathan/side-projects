@@ -23,17 +23,31 @@ export type InstallUrlResponse = {
   install_url: string;
 };
 
+export type GithubRepo = {
+  id: number;
+  name: string;
+  full_name: string;
+  owner: string;
+  private: boolean;
+  default_branch: string;
+  html_url: string;
+  description: string | null;
+  updated_at: string | null;
+};
+
+export type GithubRepoList = {
+  repos: GithubRepo[];
+};
+
+export type ConnectGithubRepoInput = {
+  repo_full_name: string;
+};
+
 export type GithubCallbackQuery = {
   installation_id: number;
   state: string;
+  setup_action?: string;
 };
-
-export type GithubCallbackErrorCode =
-  | "missing_params"
-  | "invalid_state"
-  | "no_repos"
-  | "github_auth_failed"
-  | "unknown_error";
 
 export type SyncResult = {
   new_commits: number;
@@ -49,15 +63,15 @@ export type Commit = {
   author_username: string | null;
   authored_at: string;
   url: string;
-  additions: number | null;
-  deletions: number | null;
   created_at: string;
 };
 
 export type CommitList = {
   commits: Commit[];
+  has_more: boolean;
 };
 
 export type ListCommitsInput = {
   limit: number;
+  offset: number;
 };

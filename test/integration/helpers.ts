@@ -94,7 +94,6 @@ export async function createGithubConnection(
   projectId: string,
   userId: string,
   overrides: Partial<{
-    installation_id: string;
     repo_owner: string;
     repo_name: string;
     default_branch: string;
@@ -103,11 +102,18 @@ export async function createGithubConnection(
     last_synced_at: Date | null;
   }> = {},
 ) {
+  await prisma.users.update({
+    where: { id: userId },
+    data: {
+      github_installation_id: "123456",
+      github_connected_at: new Date(),
+    },
+  });
+
   return prisma.github_connections.create({
     data: {
       project_id: projectId,
-      connected_by_user_id: userId,
-      installation_id: "123456",
+      id_user: userId,
       repo_owner: "adadev",
       repo_name: "myproject",
       default_branch: "main",

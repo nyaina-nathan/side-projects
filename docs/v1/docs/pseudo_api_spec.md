@@ -294,8 +294,22 @@ Current connection status for a project.
 
 ---
 
-### `POST /api/projects/{project_id}/github-connection/install-url`
-Generates the GitHub App install/authorize URL for the frontend to redirect the user to. Encodes `project_id` and `user_id` into a signed `state` param so the callback can associate the installation with the right project.
+### `POST /api/projects/{project_id}/github-connection`
+Connects one of the user's authorized repositories (from `GET /api/github/repos`) to the project. Verifies the repository belongs to the user's GitHub installation, then creates or updates the project's `github_connections` row (`id_user` is the connection owner). Switching to a different repository clears the project's previously synced commits, then the full commit history is fetched and stored immediately.
+
+**Request body**
+```json
+{ "repo_full_name": "adadev/myproject" }
+```
+
+**Response `201`** — the project's connection status (same shape as the GET above).
+
+**Errors:** `409` the user has no GitHub installation or the repo is not authorized, `502` GitHub authentication failed.
+
+---
+
+### `POST /api/github/installation-url`
+Generates the GitHub App install/authorize URL for the frontend to redirect the user to. Encodes `user_id` into a signed `state` param so the callback can associate the installation with the right user.
 
 **Response `200`**
 ```json
@@ -304,19 +318,45 @@ Generates the GitHub App install/authorize URL for the frontend to redirect the 
 
 ---
 
+### `GET /api/github/repos`
+Lists every repository the authenticated user's GitHub App installation has access to.
+
+**Response `200`**
+```json
+{
+  "repos": [
+    {
+      "id": 123456789,
+      "name": "myproject",
+      "full_name": "adadev/myproject",
+      "owner": "adadev",
+      "private": false,
+      "default_branch": "main",
+      "html_url": "https://github.com/adadev/myproject",
+      "description": "A side project",
+      "updated_at": "2026-09-14T09:00:00Z"
+    }
+  ]
+}
+```
+
+**Errors:** `409` no GitHub installation for the user, `502` GitHub authentication failed.
+
+---
+
 ### `GET /api/github/callback`
 Public — GitHub redirects here after the user completes the install flow. Not called directly by the frontend.
 
 **Query params:** `installation_id`, `state` (from above), `setup_action`
 
-Verifies `state`, extracts `project_id`/`user_id`, and (given a chosen repo) creates or updates the `github_connections` row. On success, redirects the browser back to the project page in the app.
+Verifies `state`, checks that the `user_id` it carries matches the authenticated user, and confirms the installation is accessible to the GitHub App. On success, stores the installation on the user row (`github_installation_id`, `github_connected_at`). Project-level `github_connections` are linked separately once a repo is chosen.
 
-**Response:** `302` redirect to `/{frontend_url}/projects/{project_id}?github=connected` (or `?github=error` on failure).
+**Response:** `302` redirect to the app home page (`/{frontend_url}/home`), whether the callback succeeds or fails.
 
 ---
 
 ### `POST /api/projects/{project_id}/github-connection/sync`
-Manual "refresh now" — mints a fresh installation token, checks for new commits since `last_synced_sha`, and upserts them into the `commits` table. Does **not** by itself generate a summary; pair with `/summaries/regenerate` on the frontend, or have this endpoint call it internally if you want one button to do both (recommend deciding this once the frontend flow is designed).
+Manual "refresh now" — mints a fresh installation token, checks for new commits since the last sync (`last_synced_at`), and upserts them into the `commits` table. Does **not** by itself generate a summary; pair with `/summaries/regenerate` on the frontend, or have this endpoint call it internally if you want one button to do both (recommend deciding this once the frontend flow is designed).
 
 **Response `200`**
 ```json
@@ -328,9 +368,9 @@ Manual "refresh now" — mints a fresh installation token, checks for new commit
 ---
 
 ### `GET /api/projects/{project_id}/github-connection/commits`
-Reads commits already persisted for the project (populated by `.../sync`), newest first.
+Reads commits already persisted for the project (populated by the connect flow and `.../sync`), newest first, with a stable tie-break on SHA.
 
-**Query params:** `?limit=20` (default `20`, server max `100`)
+**Query params:** `?limit=20` (default `20`, server max `100`), `?offset=0` (default `0`)
 
 **Response `200`**
 ```json
@@ -344,11 +384,10 @@ Reads commits already persisted for the project (populated by `.../sync`), newes
       "author_username": "adadev",
       "authored_at": "2026-09-14T08:30:00Z",
       "url": "https://github.com/adadev/myproject/commit/a1b2c3d",
-      "additions": 42,
-      "deletions": 7,
       "created_at": "2026-09-14T09:00:00Z"
     }
-  ]
+  ],
+  "has_more": false
 }
 ```
 
@@ -357,7 +396,7 @@ Reads commits already persisted for the project (populated by `.../sync`), newes
 ---
 
 ### `DELETE /api/projects/{project_id}/github-connection`
-Disconnects. Does not uninstall the GitHub App on GitHub's side (the user does that from their GitHub settings if they want to fully revoke) — just removes the local connection row so the project stops syncing.
+Disconnects. Does not uninstall the GitHub App on GitHub's side (the user does that from their GitHub settings if they want to fully revoke) — removes the local connection row and the project's synced commits so the project stops syncing.
 
 **Response `204`**
 
