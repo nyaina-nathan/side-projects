@@ -294,8 +294,8 @@ Current connection status for a project.
 
 ---
 
-### `POST /api/projects/{project_id}/github-connection/install-url`
-Generates the GitHub App install/authorize URL for the frontend to redirect the user to. Encodes `project_id` and `user_id` into a signed `state` param so the callback can associate the installation with the right project.
+### `POST /api/github/installation-url`
+Generates the GitHub App install/authorize URL for the frontend to redirect the user to. Encodes `user_id` into a signed `state` param so the callback can associate the installation with the right user.
 
 **Response `200`**
 ```json
@@ -309,9 +309,9 @@ Public — GitHub redirects here after the user completes the install flow. Not 
 
 **Query params:** `installation_id`, `state` (from above), `setup_action`
 
-Verifies `state`, extracts `project_id`/`user_id`, and (given a chosen repo) creates or updates the `github_connections` row. On success, redirects the browser back to the project page in the app.
+Verifies `state` and checks that the `user_id` it carries matches the authenticated user. On success, stores the installation on the user row (`github_installation_id`, `github_connected_at`). Project-level `github_connections` are linked separately once a repo is chosen.
 
-**Response:** `302` redirect to `/{frontend_url}/projects/{project_id}?github=connected` (or `?github=error` on failure).
+**Response:** `302` redirect to the app home page (`/{frontend_url}/home`), whether the callback succeeds or fails.
 
 ---
 

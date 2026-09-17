@@ -17,13 +17,11 @@ const githubApp = new App({
 });
 
 export async function generateSignedState(payload: {
-  projectId: string;
   userId: string;
 }): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const expiresAt = now + 600;
   const token = await new SignJWT({
-    project_id: payload.projectId,
     user_id: payload.userId,
   })
     .setProtectedHeader({ alg: 'HS256' })
@@ -47,29 +45,18 @@ export function buildGithubInstallUrl(state: string): string {
   return url.toString();
 }
 
-export function buildGithubCallbackRedirectUrl(
-  projectId: string | null,
-  result: { github: 'connected' | 'error'; error?: string }
-): string {
+export function buildGithubCallbackRedirectUrl(): string {
   const baseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
-  const path = projectId ? `/projects/${projectId}` : '/projects';
-  const url = new URL(`${baseUrl}${path}`);
-  url.searchParams.append('github', result.github);
 
-  if (result.error) {
-    url.searchParams.append('error', result.error);
-  }
-
-  return url.toString();
+  return new URL('/home', baseUrl).toString();
 }
 
 export async function verifySignedState(
   token: string
-): Promise<{ projectId: string; userId: string }> {
+): Promise<{ userId: string }> {
   try {
     const { payload } = await jwtVerify(token, STATE_SECRET);
     return {
-      projectId: payload.project_id as string,
       userId: payload.user_id as string,
     };
   } catch (error) {

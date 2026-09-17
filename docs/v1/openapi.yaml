@@ -507,14 +507,12 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /projects/{project_id}/github-connection/install-url:
+  /github/installation-url:
     post:
       tags: [GitHub]
       operationId: createGithubInstallUrl
       summary: Generate the GitHub App install URL
-      description: Encodes `project_id` and `user_id` into a signed `state` param so the callback can associate the installation with the right project.
-      parameters:
-        - $ref: '#/components/parameters/PathProjectId'
+      description: Encodes `user_id` into a signed `state` param so the callback can associate the installation with the right user.
       responses:
         '200':
           description: The install URL to redirect the user to.
@@ -524,10 +522,6 @@ paths:
                 $ref: '#/components/schemas/InstallUrlResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -536,7 +530,7 @@ paths:
       tags: [GitHub]
       operationId: githubCallback
       summary: GitHub App install callback
-      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, associates the installation with the project, and redirects back to the app.
+      description: Called by GitHub after the install flow, not by the frontend. Verifies `state`, checks the `user_id` matches the authenticated user, and stores the installation on the user.
       security: []
       parameters:
         - name: installation_id
@@ -556,7 +550,7 @@ paths:
             type: string
       responses:
         '302':
-          description: Redirect back to the project page (`?github=connected` on success, `?github=error` on failure).
+          description: Redirect to the app home page, whether the callback succeeds or fails.
           headers:
             Location:
               description: Frontend redirect target.

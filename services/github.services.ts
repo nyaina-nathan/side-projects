@@ -3,7 +3,6 @@ import {
   buildGithubInstallUrl,
   fetchCommitsSince,
   generateSignedState,
-  listInstallationRepos,
   verifySignedState,
 } from "@/lib/github";
 import { prisma } from "@/lib/prisma";
@@ -104,11 +103,8 @@ export async function deleteGithubConnection(
 
 export async function createGithubInstallUrl(
   userId: string,
-  projectId: string,
 ): Promise<InstallUrlResponse> {
-  await findOwnedProject(userId, projectId);
-
-  const state = await generateSignedState({ projectId, userId });
+  const state = await generateSignedState({ userId });
 
   return { install_url: buildGithubInstallUrl(state) };
 }
@@ -116,60 +112,22 @@ export async function createGithubInstallUrl(
 export async function completeGithubInstallation(
   tokenUserId: string,
   input: GithubCallbackQuery,
-): Promise<{ projectId: string }> {
-  const { projectId, userId } = await verifySignedState(input.state).catch(
-    () => {
-      throw forbidden("Invalid or expired state token");
-    },
-  );
+): Promise<void> {
+  const { userId } = await verifySignedState(input.state).catch(() => {
+    throw forbidden("Invalid or expired state token");
+  });
 
   if (userId !== tokenUserId) {
     throw forbidden("State token does not match the authenticated user");
   }
 
-  await findOwnedProject(userId, projectId);
-
-  let repos: Awaited<ReturnType<typeof listInstallationRepos>>;
-
-  try {
-    repos = await listInstallationRepos(input.installation_id);
-  } catch {
-    throw new AppError(
-      "Bad Gateway",
-      502,
-      "Failed to authenticate with GitHub",
-      "github",
-    );
-  }
-
-  const repo = repos[0];
-
-  if (!repo) {
-    throw conflict("No repositories authorized for this installation", "github");
-  }
-
-  const connection = {
-    installation_id: String(input.installation_id),
-    repo_owner: repo.owner.login,
-    repo_name: repo.name,
-    default_branch: repo.default_branch,
-    status: "active",
-  };
-
-  await prisma.github_connections.upsert({
-    where: { project_id: projectId },
-    create: {
-      project_id: projectId,
-      connected_by_user_id: userId,
-      ...connection,
-    },
-    update: {
-      ...connection,
-      connected_at: new Date(),
+  await prisma.users.update({
+    where: { id: userId },
+    data: {
+      github_installation_id: String(input.installation_id),
+      github_connected_at: new Date(),
     },
   });
-
-  return { projectId };
 }
 
 async function githubSyncError(
@@ -224,6 +182,18 @@ export async function syncGithubConnection(
     );
   }
 
+  const owner = await prisma.users.findUnique({
+    where: { id: connection.connected_by_user_id },
+    select: { github_installation_id: true },
+  });
+
+  if (!owner?.github_installation_id) {
+    throw conflict(
+      "No GitHub installation for this user. Reconnect GitHub.",
+      "github",
+    );
+  }
+
   const since = connection.last_synced_sha
     ? undefined
     : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -232,7 +202,7 @@ export async function syncGithubConnection(
 
   try {
     commits = await fetchCommitsSince(
-      Number(connection.installation_id),
+      Number(owner.github_installation_id),
       connection.repo_owner,
       connection.repo_name,
       since,
