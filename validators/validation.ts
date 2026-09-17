@@ -51,13 +51,14 @@ export function validate<S extends z.ZodType>(
   schema: S,
   body: unknown,
   fields: readonly string[],
+  origin = "validation",
 ): z.infer<S> {
   if (body === undefined || body === null) {
     throw new AppError(
       "Unprocessable Entity",
       422,
       `Missing request body. Please provide: ${fields.join(", ")}.`,
-      "auth",
+      origin,
     );
   }
 
@@ -68,7 +69,7 @@ export function validate<S extends z.ZodType>(
       "Unprocessable Entity",
       422,
       formatValidationError(result.error, body),
-      "auth",
+      origin,
     );
   }
 

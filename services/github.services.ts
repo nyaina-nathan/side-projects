@@ -1,7 +1,8 @@
-import { AppError, conflict, forbidden } from "@/lib/errors";
+import { RequestError } from "@octokit/request-error";
+import { AppError, badRequest, forbidden } from "@/lib/errors";
 import {
-  buildGithubInstallUrl,
   fetchCommitsSince,
+  buildGithubInstallUrl,
   generateSignedState,
   listInstallationRepos,
   verifySignedState,
@@ -151,6 +152,10 @@ export async function completeGithubInstallation(
   tokenUserId: string,
   input: GithubCallbackQuery,
 ): Promise<void> {
+  if (input.setup_action === "cancel") {
+    return;
+  }
+
   const { userId } = await verifySignedState(input.state).catch(() => {
     throw forbidden("Invalid or expired state token");
   });
@@ -188,7 +193,7 @@ export async function listGithubRepos(
   });
 
   if (!user?.github_installation_id) {
-    throw conflict(
+    throw badRequest(
       "No GitHub installation for this user. Connect GitHub first.",
       "github",
     );
@@ -214,19 +219,32 @@ async function fetchAndPersistCommits(
   projectId: string,
   connection: SyncableConnection,
   installationId: string,
-  since: string | undefined,
+  options: { since?: string; untilSha?: string } = {},
 ): Promise<SyncResult> {
-  let commits: Awaited<ReturnType<typeof fetchCommitsSince>>;
+  let commitsResult: Awaited<ReturnType<typeof fetchCommitsSince>>;
+
+  const fetchOptions: { since?: string; untilSha?: string } = {};
+  if (options.since) fetchOptions.since = options.since;
+  if (options.untilSha) fetchOptions.untilSha = options.untilSha;
 
   try {
-    commits = await fetchCommitsSince(
+    commitsResult = await fetchCommitsSince(
       Number(installationId),
       connection.repo_owner,
       connection.repo_name,
-      since,
+      fetchOptions,
     );
   } catch (error) {
     throw await githubSyncError(error, connection.id);
+  }
+
+  const { commits, reachedUntilSha } = commitsResult;
+
+  if (options.untilSha && !reachedUntilSha && commits.length > 0) {
+    throw badRequest(
+      "Repository history appears to have been rewritten or exceeds the sync limit. Please reconnect the repository to perform a full sync.",
+      "github",
+    );
   }
 
   if (commits.length === 0) {
@@ -286,7 +304,7 @@ export async function connectGithubRepo(
   });
 
   if (!user?.github_installation_id) {
-    throw conflict(
+    throw badRequest(
       "No GitHub installation for this user. Connect GitHub first.",
       "github",
     );
@@ -310,7 +328,7 @@ export async function connectGithubRepo(
   const repo = repos.find((candidate) => candidate.full_name === input.repo_full_name);
 
   if (!repo) {
-    throw conflict(
+    throw badRequest(
       "Repository is not authorized for this installation",
       "github",
     );
@@ -329,6 +347,11 @@ export async function connectGithubRepo(
     await prisma.commits.deleteMany({ where: { project_id: projectId } });
   }
 
+  const isSameRepo =
+    existing !== null &&
+    existing.repo_owner === repo.owner.login &&
+    existing.repo_name === repo.name;
+
   const connection = await prisma.github_connections.upsert({
     where: { project_id: projectId },
     create: {
@@ -345,17 +368,22 @@ export async function connectGithubRepo(
       repo_name: repo.name,
       default_branch: repo.default_branch,
       status: "active",
-      last_synced_sha: null,
-      last_synced_at: null,
+      ...(repoSwitched
+        ? { last_synced_sha: null, last_synced_at: null }
+        : {}),
       connected_at: new Date(),
     },
   });
+
+  if (isSameRepo && connection.last_synced_sha) {
+    return toGithubConnectionStatus(connection);
+  }
 
   const sync = await fetchAndPersistCommits(
     projectId,
     connection,
     user.github_installation_id,
-    undefined,
+    {},
   );
 
   return toGithubConnectionStatus({
@@ -370,9 +398,13 @@ async function githubSyncError(
   error: unknown,
   connectionId: string,
 ): Promise<AppError> {
-  const message = error instanceof Error ? error.message : JSON.stringify(error);
+  const isAuthError =
+    (error instanceof RequestError &&
+      (error.status === 401 || error.status === 403)) ||
+    (error instanceof Error &&
+      (/\b401\b/.test(error.message) || /\b403\b/.test(error.message)));
 
-  if (message.includes("401") || message.includes("403")) {
+  if (isAuthError) {
     await prisma.github_connections.update({
       where: { id: connectionId },
       data: { status: "error" },
@@ -405,14 +437,14 @@ export async function syncGithubConnection(
   });
 
   if (!connection) {
-    throw conflict(
+    throw badRequest(
       "No GitHub connection for this project. Connect GitHub first.",
       "github",
     );
   }
 
   if (connection.status !== "active") {
-    throw conflict(
+    throw badRequest(
       `GitHub connection is ${connection.status}. Please reconnect.`,
       "github",
     );
@@ -424,19 +456,24 @@ export async function syncGithubConnection(
   });
 
   if (!owner?.github_installation_id) {
-    throw conflict(
+    throw badRequest(
       "No GitHub installation for this user. Reconnect GitHub.",
       "github",
     );
   }
 
-  const since = connection.last_synced_at?.toISOString();
+  const since = connection.last_synced_at
+    ? new Date(connection.last_synced_at.getTime() - 30_000).toISOString()
+    : undefined;
 
   return fetchAndPersistCommits(
     projectId,
     connection,
     owner.github_installation_id,
-    since,
+    {
+      since,
+      untilSha: connection.last_synced_sha ?? undefined,
+    },
   );
 }
 
@@ -453,7 +490,7 @@ export async function listGithubCommits(
   });
 
   if (!connection) {
-    throw conflict(
+    throw badRequest(
       "No GitHub connection for this project. Connect GitHub first.",
       "github",
     );

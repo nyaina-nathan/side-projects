@@ -17,13 +17,13 @@ const uuidSchema = z.uuid();
 export function validateCreateStickyNote(
   body: unknown,
 ): CreateStickyNoteInput {
-  return validate(stickyNoteSchema, body, STICKY_NOTE_FIELDS);
+  return validate(stickyNoteSchema, body, STICKY_NOTE_FIELDS, "sticky-notes");
 }
 
 export function validateUpdateStickyNote(
   body: unknown,
 ): UpdateStickyNoteInput {
-  return validate(stickyNoteSchema, body, STICKY_NOTE_FIELDS);
+  return validate(stickyNoteSchema, body, STICKY_NOTE_FIELDS, "sticky-notes");
 }
 
 export function validateStickyNoteId(value: unknown): string {
