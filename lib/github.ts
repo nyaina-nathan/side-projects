@@ -1,14 +1,21 @@
 // lib/github.ts
 import { App } from '@octokit/app';
+import { RequestError } from '@octokit/request-error';
 import { SignJWT, jwtVerify } from 'jose';
 
-export const GH_APP_ID = process.env.GH_APP_ID!;
-export const GH_PRIVATE_KEY = process.env.GH_PRIVATE_KEY!;
-export const GH_APP_SLUG = process.env.GH_APP_SLUG!;
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value || value.trim().length === 0) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
 
-const STATE_SECRET = new TextEncoder().encode(
-  process.env.STATE_SECRET || 'state-signing-secret'
-);
+export const GH_APP_ID = requireEnv('GH_APP_ID');
+export const GH_PRIVATE_KEY = requireEnv('GH_PRIVATE_KEY');
+export const GH_APP_SLUG = requireEnv('GH_APP_SLUG');
+
+const STATE_SECRET = new TextEncoder().encode(requireEnv('STATE_SECRET'));
 
 const githubApp = new App({
   appId: GH_APP_ID,
@@ -42,10 +49,40 @@ export function buildGithubInstallUrl(state: string): string {
   return url.toString();
 }
 
-export function buildGithubCallbackRedirectUrl(): string {
+export function buildGithubCallbackRedirectUrl(errorCode?: string): string {
   const baseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+  const url = new URL('/home', baseUrl);
 
-  return new URL('/home', baseUrl).toString();
+  if (errorCode) {
+    url.searchParams.append('github_error', errorCode);
+  }
+
+  return url.toString();
+}
+
+export function toCallbackErrorCode(error: unknown): string {
+  if (error instanceof RequestError) {
+    if (error.status === 401 || error.status === 403) {
+      return 'github_unauthorized';
+    }
+    if (error.status && error.status >= 500) {
+      return 'github_unavailable';
+    }
+  }
+
+  if (error instanceof Error) {
+    if (error.message.includes('Invalid or expired state token')) {
+      return 'invalid_state';
+    }
+    if (error.message.includes('State token does not match')) {
+      return 'user_mismatch';
+    }
+    if (error.message.includes('No GitHub installation')) {
+      return 'missing_installation';
+    }
+  }
+
+  return 'unknown';
 }
 
 export async function verifySignedState(
@@ -56,8 +93,7 @@ export async function verifySignedState(
     return {
       userId: payload.user_id as string,
     };
-  } catch (error) {
-    console.error('State token verification failed:', error);
+  } catch {
     throw new Error('Invalid or expired state token');
   }
 }
@@ -67,17 +103,31 @@ export async function getGitHubAppInstallationOctokit(installationId: number) {
     const octokit = await githubApp.getInstallationOctokit(installationId);
     return octokit;
   } catch (error) {
-    console.error('Failed to get GitHub installation octokit:', error);
-    throw new Error('Failed to authenticate with GitHub');
+    throw toGitHubError(error, 'Failed to authenticate with GitHub');
   }
 }
 
-export async function listInstallationRepos(installationId: number) {
+function toGitHubError(error: unknown, fallbackMessage: string): Error {
+  if (error instanceof RequestError) {
+    return new Error(
+      `${fallbackMessage} (status: ${error.status ?? 'unknown'})`
+    );
+  }
+  if (error instanceof Error) {
+    return new Error(`${fallbackMessage}: ${error.message}`);
+  }
+  return new Error(fallbackMessage);
+}
+
+export async function listInstallationRepos(
+  installationId: number,
+  maxPages = 10
+) {
   const octokit = await getGitHubAppInstallationOctokit(installationId);
   const repositories = [];
   let page = 1;
 
-  while (true) {
+  while (page <= maxPages) {
     const response = await octokit.request('GET /installation/repositories', {
       per_page: 100,
       page,
@@ -91,50 +141,59 @@ export async function listInstallationRepos(installationId: number) {
   return repositories;
 }
 
+type FetchCommitsOptions = {
+  since?: string;
+  untilSha?: string;
+  maxPages?: number;
+};
+
 export async function fetchCommitsSince(
   installationId: number,
   owner: string,
   repo: string,
-  since?: string
+  options: FetchCommitsOptions = {}
 ) {
+  const { since, untilSha, maxPages = 10 } = options;
   const octokit = await getGitHubAppInstallationOctokit(installationId);
 
-  try {
-    const commits = [];
-    let page = 1;
+  const commits = [];
+  let page = 1;
+  let reachedUntilSha = false;
 
-    while (true) {
-      const response = await octokit.request(
-        'GET /repos/{owner}/{repo}/commits',
-        {
-          owner,
-          repo,
-          since: since ? new Date(since).toISOString() : undefined,
-          per_page: 100,
-          page,
-        }
-      );
+  while (page <= maxPages) {
+    const response = await octokit.request(
+      'GET /repos/{owner}/{repo}/commits',
+      {
+        owner,
+        repo,
+        since: since ? new Date(since).toISOString() : undefined,
+        per_page: 100,
+        page,
+      }
+    );
 
-      commits.push(
-        ...response.data.map((commit) => ({
-          sha: commit.sha,
-          message: commit.commit.message,
-          author: {
-            name: commit.commit.author?.name ?? '',
-            email: commit.commit.author?.email ?? '',
-            date: commit.commit.author?.date ?? '',
-          },
-          author_username: commit.author?.login ?? null,
-          html_url: commit.html_url,
-        }))
-      );
-      if (response.data.length < 100) break;
-      page += 1;
+    for (const commit of response.data) {
+      if (untilSha && commit.sha === untilSha) {
+        reachedUntilSha = true;
+        break;
+      }
+
+      commits.push({
+        sha: commit.sha,
+        message: commit.commit.message,
+        author: {
+          name: commit.commit.author?.name ?? '',
+          email: commit.commit.author?.email ?? '',
+          date: commit.commit.author?.date ?? '',
+        },
+        author_username: commit.author?.login ?? null,
+        html_url: commit.html_url,
+      });
     }
 
-    return commits;
-  } catch (error) {
-    console.error('Failed to fetch commits:', error);
-    throw error;
+    if (reachedUntilSha || response.data.length < 100) break;
+    page += 1;
   }
+
+  return { commits, reachedUntilSha };
 }
