@@ -38,6 +38,9 @@ jobs:
       GH_CLIENT_SECRETS: ${{ secrets.GH_CLIENT_SECRETS || 'ci-build-placeholder-client-secret' }}
       STATE_SECRET: ${{ secrets.STATE_SECRET || 'ci-build-placeholder-state' }}
       APP_BASE_URL: http://localhost:3000
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || 'ci-build-placeholder-openrouter-key' }}
+      OPENROUTER_MODEL: ${{secrets.OPENROUTER_MODEL}}
+      SUMMARY_DAILY_LIMIT: '10'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
