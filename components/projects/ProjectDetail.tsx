@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CommitHistory } from "@/components/projects/CommitHistory";
 import type { Commit } from "@/types/github.types";
 import type { ProjectPageData } from "@/types/project.types";
 
@@ -29,10 +30,6 @@ function relativeTime(value: string): string {
 
   const days = Math.floor(hours / 24);
   return `${days}d ago`;
-}
-
-function shortHash(sha: string): string {
-  return sha.slice(0, 7);
 }
 
 function authorLabel(commit: Commit): string {
@@ -190,34 +187,10 @@ export function ProjectDetail({ project }: { project: ProjectPageData }) {
       </Section>
 
       <Section title="Full Commit History">
-        {project.commits.length === 0 ? (
-          <p className="text-sm text-[#999]">No commit history available.</p>
-        ) : (
-          <div>
-            {project.commits.map((commit, index) => (
-              <div
-                key={commit.id}
-                className={`flex flex-col items-start gap-2 py-3 text-[13px] sm:flex-row sm:items-center sm:gap-0 ${index < project.commits.length - 1 ? "border-b border-[#eee]" : ""}`}
-              >
-                <span className="shrink-0 font-semibold tracking-[0.5px] text-[#333]">
-                  {shortHash(commit.sha)}
-                </span>
-                <span className="flex-1 text-[#666] sm:mx-4">{commit.message}</span>
-                <time className="shrink-0 text-xs text-[#999]" dateTime={commit.authored_at}>
-                  {formatDate(commit.authored_at)}
-                </time>
-                <a
-                  href={commit.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="shrink-0 rounded border border-[#ddd] bg-white px-3 py-1.5 text-xs transition-colors hover:bg-[#f9f9f9]"
-                >
-                  See details
-                </a>
-              </div>
-            ))}
-          </div>
-        )}
+        <CommitHistory
+          projectId={project.id}
+          initialCommits={project.commits}
+        />
       </Section>
     </main>
   );
