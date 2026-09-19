@@ -51,3 +51,10 @@ export type ProjectDetail = ProjectBase & {
   github_connection: GithubConnectionSummary | null;
   latest_summary: Summary | null;
 };
+
+export type ProjectPageData = ProjectDetail & {
+  commits: Commit[];
+  sticky_note: StickyNote | null;
+};
+import type { Commit } from "@/types/github.types";
+import type { StickyNote } from "@/types/sticky-note.types";
