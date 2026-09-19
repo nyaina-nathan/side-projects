@@ -13,3 +13,13 @@ export type ListSummariesInput = {
   limit: number;
   offset: number;
 };
+
+export type SummaryMessage = {
+  role: "system" | "user" | "assistant";
+  content: string;
+};
+
+export type RegenerateResult = {
+  regenerated: boolean;
+  summary: Summary;
+};
