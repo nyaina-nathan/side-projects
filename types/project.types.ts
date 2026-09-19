@@ -54,7 +54,7 @@ export type ProjectDetail = ProjectBase & {
 
 export type ProjectPageData = ProjectDetail & {
   commits: Commit[];
-  sticky_note: StickyNote | null;
+  sticky_notes: StickyNote[];
 };
 import type { Commit } from "@/types/github.types";
 import type { StickyNote } from "@/types/sticky-note.types";

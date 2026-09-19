@@ -162,7 +162,7 @@ export async function getProjectPage(
 ): Promise<ProjectPageData> {
   const project = await findOwnedProject(userId, projectId);
 
-  const [connection, summaries, commits, stickyNote] = await Promise.all([
+  const [connection, summaries, commits, stickyNotes] = await Promise.all([
     prisma.github_connections.findUnique({ where: { project_id: projectId } }),
     prisma.summary.findMany({
       where: { project_id: projectId },
@@ -173,7 +173,7 @@ export async function getProjectPage(
       where: { project_id: projectId },
       orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
     }),
-    prisma.sticky_notes.findFirst({
+    prisma.sticky_notes.findMany({
       where: { project_id: projectId },
       orderBy: { created_at: "desc" },
     }),
@@ -213,14 +213,14 @@ export async function getProjectPage(
         created_at: commit.created_at.toISOString(),
       }),
     ),
-    sticky_note: stickyNote
-      ? ({
-          id: stickyNote.id,
-          content: stickyNote.content,
-          created_at: stickyNote.created_at.toISOString(),
-          updated_at: stickyNote.updated_at.toISOString(),
-        } satisfies StickyNote)
-      : null,
+    sticky_notes: stickyNotes.map(
+      (note): StickyNote => ({
+        id: note.id,
+        content: note.content,
+        created_at: note.created_at.toISOString(),
+        updated_at: note.updated_at.toISOString(),
+      }),
+    ),
   };
 }
 
