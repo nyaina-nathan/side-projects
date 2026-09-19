@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CommitHistory } from "@/components/projects/CommitHistory";
+import { StickyNotes } from "@/components/projects/StickyNotes";
 import { SyncProjectButton } from "@/components/projects/SyncProjectButton";
 import type { Commit } from "@/types/github.types";
 import type { ProjectPageData } from "@/types/project.types";
@@ -173,21 +174,7 @@ export function ProjectDetail({ project }: { project: ProjectPageData }) {
       </Section>
 
       <Section title="Your Note">
-        <div className="rounded-md border-2 border-[#fbbf24] bg-[#fffbeb] p-5">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.5px] text-[#666]">
-            Note to Future Self
-          </h3>
-          <p className={`text-sm leading-[1.6] italic ${project.sticky_note ? "text-[#333]" : "text-[#999]"}`}>
-            {project.sticky_note?.content ?? "No note yet."}
-          </p>
-          <button
-            type="button"
-            disabled
-            className="mt-3 cursor-not-allowed text-xs text-[#666] underline disabled:opacity-100"
-          >
-            + Edit note
-          </button>
-        </div>
+        <StickyNotes projectId={project.id} initialNotes={project.sticky_notes} />
       </Section>
 
       <Section title="Full Commit History">
