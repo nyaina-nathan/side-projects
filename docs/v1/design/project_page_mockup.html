@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project - study-buddy</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: #fafafa;
+      padding: 40px 20px;
+      line-height: 1.7;
+      color: #333;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* =============== HEADER =============== */
+    .project-header {
+      margin-bottom: 60px;
+    }
+
+    .project-header h1 {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 32px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .project-meta {
+      font-size: 13px;
+      color: #999;
+      display: flex;
+      gap: 24px;
+    }
+
+    /* =============== SECTION =============== */
+    .section {
+      margin-bottom: 60px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #333;
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    /* =============== RECENT COMMITS =============== */
+    .commits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .commit-item {
+      padding: 16px;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .commit-message {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    .commit-meta {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .commit-date {
+      font-size: 12px;
+      color: #999;
+      white-space: nowrap;
+    }
+
+    /* =============== SUMMARY SECTION =============== */
+    .summary-content {
+      background: #fff;
+      padding: 32px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      font-size: 15px;
+      line-height: 1.8;
+      color: #444;
+    }
+
+    .summary-content p {
+      margin-bottom: 16px;
+    }
+
+    .summary-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .next-steps {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid #eee;
+    }
+
+    .next-steps-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #333;
+      margin-bottom: 12px;
+    }
+
+    .next-steps ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .next-steps li {
+      font-size: 14px;
+      color: #444;
+      margin-bottom: 8px;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .next-steps li:before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: #999;
+    }
+
+    /* =============== STICKY NOTES =============== */
+    .sticky-note-container {
+      background: #fffbeb;
+      border: 2px solid #fbbf24;
+      border-radius: 6px;
+      padding: 20px;
+    }
+
+    .sticky-note-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #666;
+      margin-bottom: 12px;
+    }
+
+    .sticky-note-text {
+      font-size: 14px;
+      color: #333;
+      line-height: 1.6;
+      font-style: italic;
+    }
+
+    .sticky-note-empty {
+      color: #999;
+      font-style: italic;
+    }
+
+    .sticky-note-edit {
+      font-size: 12px;
+      color: #666;
+      margin-top: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* =============== COMMIT HISTORY =============== */
+    .commit-history-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .commit-history-item:last-child {
+      border-bottom: none;
+    }
+
+    .commit-hash {
+      font-weight: 600;
+      color: #333;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.5px;
+    }
+
+    .commit-history-meta {
+      color: #999;
+      font-size: 12px;
+    }
+
+    .commit-history-message {
+      flex: 1;
+      margin: 0 16px;
+      color: #666;
+    }
+
+    .see-details-btn {
+      background: #fff;
+      border: 1px solid #ddd;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .see-details-btn:hover {
+      background: #f9f9f9;
+    }
+
+    /* =============== EMPTY STATE =============== */
+    .empty-summary {
+      background: #f9f9f9;
+      padding: 32px;
+      border-radius: 6px;
+      border: 1px dashed #ddd;
+      text-align: center;
+      color: #999;
+      font-size: 14px;
+    }
+
+    /* =============== BACK LINK =============== */
+    .back-link {
+      display: inline-block;
+      margin-bottom: 40px;
+      font-size: 13px;
+      color: #999;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .back-link:hover {
+      color: #333;
+    }
+
+    /* =============== RESPONSIVE =============== */
+    @media (max-width: 768px) {
+      .container {
+        padding: 20px;
+      }
+
+      .project-meta {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .commit-item {
+        flex-direction: column;
+      }
+
+      .summary-content {
+        padding: 20px;
+      }
+
+      .commit-history-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- BACK LINK -->
+    <a href="/" class="back-link">← Back to projects</a>
+
+    <!-- HEADER -->
+    <section class="project-header">
+      <h1>study-buddy</h1>
+      <div class="project-meta">
+        <span>Last updated: Sep 14, 2026 at 14:32</span>
+        <span>🐙 GitHub connected</span>
+      </div>
+    </section>
+
+    <!-- LAST 5 COMMITS -->
+    <section class="section">
+      <div class="section-title">Last 5 Commits</div>
+      <div class="commits-list">
+        <div class="commit-item">
+          <div>
+            <div class="commit-message">Fix auth edge case in login flow</div>
+            <div class="commit-meta">by you • Sep 14, 2026</div>
+          </div>
+          <div class="commit-date">2h ago</div>
+        </div>
+        <div class="commit-item">
+          <div>
+            <div class="commit-message">Add user profile avatar support</div>
+            <div class="commit-meta">by you • Sep 13, 2026</div>
+          </div>
+          <div class="commit-date">1d ago</div>
+        </div>
+        <div class="commit-item">
+          <div>
+            <div class="commit-message">Update README with setup instructions</div>
+            <div class="commit-meta">by you • Sep 12, 2026</div>
+          </div>
+          <div class="commit-date">2d ago</div>
+        </div>
+        <div class="commit-item">
+          <div>
+            <div class="commit-message">Refactor session storage to use database</div>
+            <div class="commit-meta">by you • Sep 11, 2026</div>
+          </div>
+          <div class="commit-date">3d ago</div>
+        </div>
+        <div class="commit-item">
+          <div>
+            <div class="commit-message">Initial project setup with Next.js</div>
+            <div class="commit-meta">by you • Sep 10, 2026</div>
+          </div>
+          <div class="commit-date">4d ago</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI SUMMARY -->
+    <section class="section">
+      <div class="section-title">Summary</div>
+      <div class="summary-content">
+        <p>
+          You've made solid progress on <strong>study-buddy</strong> over the last few days. The auth flow is now more robust after fixing that edge case, and you've added user avatar support which brings the profile feature closer to complete. The README is updated, so onboarding new contributors (or future you) will be smoother.
+        </p>
+        <p>
+          The refactor to move session storage to the database is a good move for scalability—now the app can handle multiple instances. You're currently at a point where the core auth and user management are stable.
+        </p>
+        <div class="next-steps">
+          <div class="next-steps-title">Next Steps</div>
+          <ul>
+            <li>Complete the dashboard UI (based on your wireframes in /docs)</li>
+            <li>Set up email notifications for study reminders</li>
+            <li>Add GitHub integration for syncing commits to user stats</li>
+            <li>Write tests for the auth edge case (to prevent regressions)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- STICKY NOTES -->
+    <section class="section">
+      <div class="section-title">Your Note</div>
+      <div class="sticky-note-container">
+        <div class="sticky-note-label">Note to Future Self</div>
+        <div class="sticky-note-text">
+          Remember: the email notification system needs to respect user timezone preferences. Test with different locales before going live. Also, figure out the GitHub integration scope limits—check API rate limits for heavy users.
+        </div>
+        <div class="sticky-note-edit">+ Edit note</div>
+      </div>
+    </section>
+
+    <!-- COMMIT HISTORY (COLLAPSED VIEW) -->
+    <section class="section">
+      <div class="section-title">Full Commit History</div>
+      <div>
+        <div class="commit-history-item">
+          <span class="commit-hash">a1b2c3d</span>
+          <span class="commit-history-message">Fix auth edge case in login flow</span>
+          <span class="commit-history-meta">Sep 14</span>
+          <button class="see-details-btn">See details</button>
+        </div>
+        <div class="commit-history-item">
+          <span class="commit-hash">e4f5g6h</span>
+          <span class="commit-history-message">Add user profile avatar support</span>
+          <span class="commit-history-meta">Sep 13</span>
+          <button class="see-details-btn">See details</button>
+        </div>
+        <div class="commit-history-item">
+          <span class="commit-hash">i7j8k9l</span>
+          <span class="commit-history-message">Update README with setup instructions</span>
+          <span class="commit-history-meta">Sep 12</span>
+          <button class="see-details-btn">See details</button>
+        </div>
+        <div class="commit-history-item">
+          <span class="commit-hash">m0n1o2p</span>
+          <span class="commit-history-message">Refactor session storage to use database</span>
+          <span class="commit-history-meta">Sep 11</span>
+          <button class="see-details-btn">See details</button>
+        </div>
+        <div class="commit-history-item">
+          <span class="commit-hash">q3r4s5t</span>
+          <span class="commit-history-message">Initial project setup with Next.js</span>
+          <span class="commit-history-meta">Sep 10</span>
+          <button class="see-details-btn">See details</button>
+        </div>
+        <div class="commit-history-item">
+          <span class="commit-hash">u6v7w8x</span>
+          <span class="commit-history-message">Add initial dependencies and config</span>
+          <span class="commit-history-meta">Sep 9</span>
+          <button class="see-details-btn">See details</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>
