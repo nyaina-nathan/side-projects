@@ -41,12 +41,6 @@ export type GithubConnectionSummary = {
   last_synced_at: string | null;
 };
 
-export type Summary = {
-  id: string;
-  content: string;
-  created_at: string;
-};
-
 export type ProjectDetail = ProjectBase & {
   github_connection: GithubConnectionSummary | null;
   latest_summary: Summary | null;

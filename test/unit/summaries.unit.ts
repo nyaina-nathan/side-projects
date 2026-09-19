@@ -13,6 +13,12 @@ const prismaMock = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
+vi.mock("@/lib/github", () => ({
+  fetchCommitDiff: vi.fn(),
+  fetchReadme: vi.fn(),
+  fetchRepoFile: vi.fn(),
+}));
+vi.mock("@/lib/openrouter", () => ({ generateSummary: vi.fn() }));
 
 import { getLatestSummary, listSummaries } from "@/services/summary.services";
 import { validateListSummaries } from "@/validators/summary.validators";

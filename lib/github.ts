@@ -197,3 +197,89 @@ export async function fetchCommitsSince(
 
   return { commits, reachedUntilSha };
 }
+
+export async function fetchCommitDiff(
+  installationId: number,
+  owner: string,
+  repo: string,
+  sha: string
+): Promise<string> {
+  const octokit = await getGitHubAppInstallationOctokit(installationId);
+  const response = await octokit.request(
+    'GET /repos/{owner}/{repo}/commits/{sha}',
+    {
+      owner,
+      repo,
+      sha,
+      headers: { accept: 'application/vnd.github.v3.diff' },
+    }
+  );
+
+  return typeof response.data === 'string'
+    ? response.data
+    : String(response.data ?? '');
+}
+
+type FileContent = {
+  content?: string;
+  encoding?: string;
+};
+
+function decodeFileContent(data: unknown): string | null {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return null;
+  }
+
+  const { content, encoding } = data as FileContent;
+
+  if (typeof content !== 'string' || encoding !== 'base64') {
+    return null;
+  }
+
+  return Buffer.from(content, 'base64').toString('utf8');
+}
+
+export async function fetchRepoFile(
+  installationId: number,
+  owner: string,
+  repo: string,
+  path: string
+): Promise<string | null> {
+  const octokit = await getGitHubAppInstallationOctokit(installationId);
+
+  try {
+    const response = await octokit.request(
+      'GET /repos/{owner}/{repo}/contents/{path}',
+      { owner, repo, path }
+    );
+
+    return decodeFileContent(response.data);
+  } catch (error) {
+    if (error instanceof RequestError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function fetchReadme(
+  installationId: number,
+  owner: string,
+  repo: string
+): Promise<string | null> {
+  const octokit = await getGitHubAppInstallationOctokit(installationId);
+
+  try {
+    const response = await octokit.request(
+      'GET /repos/{owner}/{repo}/readme',
+      { owner, repo }
+    );
+
+    return decodeFileContent(response.data);
+  } catch (error) {
+    if (error instanceof RequestError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}

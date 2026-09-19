@@ -1,0 +1,83 @@
+
+## **Prompt: Implement Summary Regeneration Endpoint**
+
+You are building the summary regeneration feature for a side-projects management app for solo developers. The goal: intelligently generate AI-powered re-entry summaries by detecting changes, identifying the most recent work streak, fetching code diffs, and calling Claude.
+
+### **Endpoint**
+`POST /api/projects/{projectId}/summaries/regenerate`
+
+### **Core Algorithm: Commit Streak Detection**
+
+1. Fetch all commits for the project (capped at ~100, ordered DESC by committed_at)
+2. Group commits into "streaks" — consecutive commits with ≤24h gaps between them
+3. Take the most recent streak (represents the developer's last focused session)
+4. Check if anything changed since last summary (new commits OR updated sticky note)
+5. If nothing changed → return cached summary; otherwise → regenerate
+
+**Example:** If a repo has a 7-day streak from weeks ago, then a 4-day streak 2 weeks ago, then nothing → use the 4-day streak.
+
+### **Diff Strategy**
+
+- Fetch diffs from GitHub API for commits in the active streak
+- **Order:** Most recent first (DESC by committed_at)
+- **Size gate:** Stop after 100KB total (most recent diffs prioritized)
+- **Error handling:** Skip individual failed fetches, continue with others
+
+### **Response**
+
+**Regenerated (new):**
+```json
+{
+  "regenerated": true,
+  "summary": {
+    "id": "uuid",
+    "content": "...",
+    "created_at": "2026-09-19T14:30:00Z"
+  }
+}
+```
+
+**Cached (no changes):**
+```json
+{
+  "regenerated": false,
+  "summary": { "id": "uuid", "content": "...", "created_at": "..." }
+}
+```
+
+**Errors:**
+- 409: No GitHub connection
+- 429: Daily manual-trigger limit exceeded
+- 401/403: Auth errors
+- 404: Project not found
+- 500: Claude API or server error
+
+### **Key Implementation Points**
+
+1. **Change detection** prevents unnecessary Claude calls
+2. **Size-gated diffs** keep token costs bounded (~$0.12/call)
+3. **Streak grouping** captures the developer's last focused session
+4. **Ordered diffs** (most recent first) maximize context quality
+5. **Error resilience** — individual diff fetch failures don't block the summary
+6. **Rate limiting** — optional daily cap on manual regenerations (V1 or V2)
+
+### **Helpers to Implement**
+
+1. `prepareCommitsAndCheckChanges(projectId)` — fetch commits, detect changes, return active streak
+2. `groupIntoStreaks(commits, gapTolerance)` — group by 24h gaps
+3. `fetchAndGateDiffs(commits)` — fetch diffs, size-gate at 100KB
+4. `buildSummaryPrompt(commits, diffs, readme, manifest, note, repoInfo)` — format context
+5. `generateSummaryWithClaude(prompt)` — call API
+6. Supporting: `getLatestStickyNote()`, `fetchReadme()`, `fetchManifest()`, `getGithubConnection()`
+
+### **Testing Edge Cases**
+
+- No commits yet
+- Single commit
+- Multiple streaks with long gaps
+- Diff fetch failures
+- Missing README/manifest
+- No sticky note
+- GitHub connection revoked
+- User not authorized
+- Daily limit exceeded
