@@ -58,3 +58,6 @@ export type ProjectPageData = ProjectDetail & {
 };
 import type { Commit } from "@/types/github.types";
 import type { StickyNote } from "@/types/sticky-note.types";
+import type { Summary } from "@/types/summary.types";
+
+export type { Summary };
