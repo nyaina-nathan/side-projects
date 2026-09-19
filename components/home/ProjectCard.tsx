@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { GithubBadge } from "@/components/home/GithubBadge";
 import { ProjectCardActions } from "@/components/projects/ProjectCardActions";
 import { formatDate } from "@/lib/format";
@@ -11,7 +12,9 @@ export function ProjectCard({ project }: { project: HomeProject }) {
       {project.has_github_connection ? <GithubBadge /> : null}
 
       <h3 className="pr-8 text-lg font-bold tracking-tight text-neutral-900">
-        {project.title}
+        <Link href={`/projects/${project.id}`} className="hover:underline">
+          {project.title}
+        </Link>
       </h3>
 
       <p className="mt-2 flex-1 text-sm leading-relaxed text-neutral-500">

@@ -8,9 +8,12 @@ import type {
   Project,
   ProjectBase,
   ProjectDetail,
+  ProjectPageData,
   ProjectList,
   UpdateProjectInput,
 } from "@/types/project.types";
+import type { Commit } from "@/types/github.types";
+import type { StickyNote } from "@/types/sticky-note.types";
 
 type ProjectRecord = {
   id: string;
@@ -149,6 +152,74 @@ export async function getProject(
           content: latestSummary.content,
           created_at: latestSummary.created_at.toISOString(),
         }
+      : null,
+  };
+}
+
+export async function getProjectPage(
+  userId: string,
+  projectId: string,
+): Promise<ProjectPageData> {
+  const project = await findOwnedProject(userId, projectId);
+
+  const [connection, summaries, commits, stickyNote] = await Promise.all([
+    prisma.github_connections.findUnique({ where: { project_id: projectId } }),
+    prisma.summary.findMany({
+      where: { project_id: projectId },
+      orderBy: { created_at: "desc" },
+      take: 1,
+    }),
+    prisma.commits.findMany({
+      where: { project_id: projectId },
+      orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
+    }),
+    prisma.sticky_notes.findFirst({
+      where: { project_id: projectId },
+      orderBy: { created_at: "desc" },
+    }),
+  ]);
+
+  const latestSummary = summaries[0];
+
+  return {
+    ...toProjectBase(project),
+    github_connection: connection
+      ? {
+          connected: true,
+          repo_owner: connection.repo_owner,
+          repo_name: connection.repo_name,
+          status: connection.status as GithubConnectionStatusValue,
+          last_synced_at: connection.last_synced_at
+            ? connection.last_synced_at.toISOString()
+            : null,
+        }
+      : null,
+    latest_summary: latestSummary
+      ? {
+          id: latestSummary.id,
+          content: latestSummary.content,
+          created_at: latestSummary.created_at.toISOString(),
+        }
+      : null,
+    commits: commits.map(
+      (commit): Commit => ({
+        id: commit.id,
+        sha: commit.sha,
+        message: commit.message,
+        author_name: commit.author_name,
+        author_username: commit.author_username,
+        authored_at: commit.authored_at.toISOString(),
+        url: commit.url,
+        created_at: commit.created_at.toISOString(),
+      }),
+    ),
+    sticky_note: stickyNote
+      ? ({
+          id: stickyNote.id,
+          content: stickyNote.content,
+          created_at: stickyNote.created_at.toISOString(),
+          updated_at: stickyNote.updated_at.toISOString(),
+        } satisfies StickyNote)
       : null,
   };
 }
