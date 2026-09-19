@@ -29,7 +29,7 @@ export function setRefreshTokenCookie(
     httpOnly: true,
     secure: true,
     sameSite: "lax",
-    path: "/api/auth",
+    path: "/",
     maxAge: REFRESH_TOKEN_TTL_SECONDS,
   });
 }
@@ -44,5 +44,5 @@ export function setAuthCookies(
 
 export function clearAuthCookies(response: NextResponse): void {
   response.cookies.delete({ name: ACCESS_TOKEN_COOKIE, path: "/" });
-  response.cookies.delete({ name: REFRESH_TOKEN_COOKIE, path: "/api/auth" });
+  response.cookies.delete({ name: REFRESH_TOKEN_COOKIE, path: "/" });
 }
