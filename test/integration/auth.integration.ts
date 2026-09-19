@@ -62,7 +62,7 @@ describe("POST /api/auth/signup", () => {
 
     const refreshCookie = cookiesOf(response).cookies.get("refresh_token");
     expect(refreshCookie?.value).toBe(body.refresh_token);
-    expect(refreshCookie?.path).toBe("/api/auth");
+    expect(refreshCookie?.path).toBe("/");
   });
 
   it("rejects a duplicate email with 409", async () => {
