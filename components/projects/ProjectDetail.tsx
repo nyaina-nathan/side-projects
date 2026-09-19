@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CommitHistory } from "@/components/projects/CommitHistory";
+import { SyncProjectButton } from "@/components/projects/SyncProjectButton";
 import type { Commit } from "@/types/github.types";
 import type { ProjectPageData } from "@/types/project.types";
 
@@ -129,6 +130,9 @@ export function ProjectDetail({ project }: { project: ProjectPageData }) {
           <span>Last updated: {formatDate(project.updated_at, true)}</span>
           {project.github_connection ? <span>🐙 GitHub connected</span> : null}
         </div>
+        {project.github_connection ? (
+          <SyncProjectButton projectId={project.id} />
+        ) : null}
       </header>
 
       <Section title="Last 5 Commits">
