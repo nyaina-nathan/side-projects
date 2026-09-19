@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CommitHistory } from "@/components/projects/CommitHistory";
+import { RequestSummaryButton } from "@/components/projects/RequestSummaryButton";
 import { StickyNotes } from "@/components/projects/StickyNotes";
 import { SyncProjectButton } from "@/components/projects/SyncProjectButton";
 import type { Commit } from "@/types/github.types";
@@ -65,16 +66,21 @@ function summaryParts(content: string | null) {
 
 function Section({
   title,
+  action,
   children,
 }: {
   title: string;
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="mb-[60px] last:mb-0">
-      <h2 className="mb-6 border-b border-[#ddd] pb-3 text-sm font-semibold uppercase tracking-[1px] text-[#333]">
-        {title}
-      </h2>
+      <div className="mb-6 flex items-center justify-between gap-4 border-b border-[#ddd] pb-3">
+        <h2 className="text-sm font-semibold uppercase tracking-[1px] text-[#333]">
+          {title}
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -140,7 +146,10 @@ export function ProjectDetail({ project }: { project: ProjectPageData }) {
         <CommitList commits={project.commits} />
       </Section>
 
-      <Section title="Summary">
+      <Section
+        title="Summary"
+        action={<RequestSummaryButton projectId={project.id} />}
+      >
         {project.latest_summary ? (
           <div className="rounded-md border border-[#ddd] bg-white p-5 text-[15px] leading-[1.8] text-[#444] sm:p-8">
             {summary.paragraphs.map((paragraph) => (
