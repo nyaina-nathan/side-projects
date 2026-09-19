@@ -4,6 +4,7 @@ import type {
   GithubRepo,
   GithubRepoList,
   InstallUrlResponse,
+  SyncResult,
 } from "@/types/github.types";
 
 export type GithubReposResult =
@@ -24,6 +25,10 @@ export type GithubConnectionResult =
 
 export type DisconnectRepoResult =
   | { ok: true }
+  | { ok: false; status: number; message: string };
+
+export type SyncGithubResult =
+  | { ok: true; result: SyncResult }
   | { ok: false; status: number; message: string };
 
 async function readErrorMessage(response: Response): Promise<string> {
@@ -173,6 +178,33 @@ export async function disconnectGithubRepo(
     }
 
     return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      message: "Network error. Please try again.",
+    };
+  }
+}
+
+export async function syncGithubConnection(
+  projectId: string,
+): Promise<SyncGithubResult> {
+  try {
+    const response = await fetch(
+      `/api/projects/${projectId}/github-connection/sync`,
+      { method: "POST", credentials: "include" },
+    );
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        message: await readErrorMessage(response),
+      };
+    }
+
+    return { ok: true, result: (await response.json()) as SyncResult };
   } catch {
     return {
       ok: false,
