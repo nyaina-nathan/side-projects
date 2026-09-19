@@ -370,7 +370,7 @@ Manual "refresh now" — mints a fresh installation token, checks for new commit
 ### `GET /api/projects/{project_id}/github-connection/commits`
 Reads commits already persisted for the project (populated by the connect flow and `.../sync`), newest first, with a stable tie-break on SHA.
 
-**Query params:** `?limit=20` (default `20`, server max `100`), `?offset=0` (default `0`)
+**Query params:** `?page=1` (default `1`), `?perPage=20` (default `20`, server max `100`)
 
 **Response `200`**
 ```json
@@ -387,7 +387,12 @@ Reads commits already persisted for the project (populated by the connect flow a
       "created_at": "2026-09-14T09:00:00Z"
     }
   ],
-  "has_more": false
+  "meta": {
+    "page": 1,
+    "perpage": 20,
+    "total": 1,
+    "totalPage": 1
+  }
 }
 ```
 

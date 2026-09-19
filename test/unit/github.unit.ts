@@ -13,6 +13,7 @@ const prismaMock = vi.hoisted(() => ({
   },
   commits: {
     findMany: vi.fn(),
+    count: vi.fn(),
     createMany: vi.fn(),
     deleteMany: vi.fn(),
   },
@@ -755,7 +756,7 @@ describe("listGithubCommits", () => {
     prismaMock.projects.findUnique.mockResolvedValue(null);
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
+      listGithubCommits(USER_ID, PROJECT_ID, { page: 1, perPage: 20 }),
     ).rejects.toMatchObject({ status: 404 });
   });
 
@@ -766,7 +767,7 @@ describe("listGithubCommits", () => {
     });
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
+      listGithubCommits(USER_ID, PROJECT_ID, { page: 1, perPage: 20 }),
     ).rejects.toMatchObject({ status: 403 });
   });
 
@@ -775,25 +776,29 @@ describe("listGithubCommits", () => {
     prismaMock.github_connections.findUnique.mockResolvedValue(null);
 
     await expect(
-      listGithubCommits(USER_ID, PROJECT_ID, { limit: 20, offset: 0 }),
+      listGithubCommits(USER_ID, PROJECT_ID, { page: 1, perPage: 20 }),
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it("returns mapped commits newest first honoring limit and offset", async () => {
+  it("returns mapped commits newest first honoring page and perPage", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue({ id: "conn-1" });
     prismaMock.commits.findMany.mockResolvedValue([commitRow]);
+    prismaMock.commits.count.mockResolvedValue(11);
+    prismaMock.$transaction.mockImplementation((operations) =>
+      Promise.all(operations),
+    );
 
     const result = await listGithubCommits(USER_ID, PROJECT_ID, {
-      limit: 5,
-      offset: 10,
+      page: 3,
+      perPage: 5,
     });
 
     expect(prismaMock.commits.findMany).toHaveBeenCalledWith({
       where: { project_id: PROJECT_ID },
       orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
       skip: 10,
-      take: 6,
+      take: 5,
     });
     expect(result).toEqual({
       commits: [
@@ -808,28 +813,39 @@ describe("listGithubCommits", () => {
           created_at: "2026-01-02T01:00:00.000Z",
         },
       ],
-      has_more: false,
+      meta: {
+        page: 3,
+        perpage: 5,
+        total: 11,
+        totalPage: 3,
+      },
     });
   });
 
-  it("reports has_more when the next page exists", async () => {
+  it("returns pagination metadata when the next page exists", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue({ id: "conn-1" });
-    prismaMock.commits.findMany.mockResolvedValue([
-      commitRow,
-      { ...commitRow, id: "commit-2", sha: "b".repeat(40) },
-    ]);
+    prismaMock.commits.findMany.mockResolvedValue([commitRow]);
+    prismaMock.commits.count.mockResolvedValue(2);
+    prismaMock.$transaction.mockImplementation((operations) =>
+      Promise.all(operations),
+    );
 
     const result = await listGithubCommits(USER_ID, PROJECT_ID, {
-      limit: 1,
-      offset: 0,
+      page: 1,
+      perPage: 1,
     });
 
     expect(prismaMock.commits.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 2 }),
+      expect.objectContaining({ take: 1 }),
     );
     expect(result.commits).toHaveLength(1);
-    expect(result.has_more).toBe(true);
+    expect(result.meta).toEqual({
+      page: 1,
+      perpage: 1,
+      total: 2,
+      totalPage: 2,
+    });
   });
 });
 
@@ -877,35 +893,35 @@ describe("validateGithubCallbackQuery", () => {
 });
 
 describe("validateListCommits", () => {
-  it("applies the default limit and offset", () => {
+  it("applies the default page and perPage", () => {
     expect(validateListCommits(new URLSearchParams())).toEqual({
-      limit: 20,
-      offset: 0,
+      page: 1,
+      perPage: 20,
     });
   });
 
-  it("parses a valid limit and offset", () => {
+  it("parses a valid page and perPage", () => {
     expect(
-      validateListCommits(new URLSearchParams("limit=5&offset=10")),
-    ).toEqual({ limit: 5, offset: 10 });
+      validateListCommits(new URLSearchParams("page=3&perPage=5")),
+    ).toEqual({ page: 3, perPage: 5 });
   });
 
   it("falls back to defaults for invalid values", () => {
-    expect(validateListCommits(new URLSearchParams("limit=999"))).toEqual({
-      limit: 20,
-      offset: 0,
+    expect(validateListCommits(new URLSearchParams("perPage=999"))).toEqual({
+      page: 1,
+      perPage: 20,
     });
-    expect(validateListCommits(new URLSearchParams("limit=abc"))).toEqual({
-      limit: 20,
-      offset: 0,
+    expect(validateListCommits(new URLSearchParams("perPage=abc"))).toEqual({
+      page: 1,
+      perPage: 20,
     });
-    expect(validateListCommits(new URLSearchParams("limit=0"))).toEqual({
-      limit: 20,
-      offset: 0,
+    expect(validateListCommits(new URLSearchParams("perPage=0"))).toEqual({
+      page: 1,
+      perPage: 20,
     });
-    expect(validateListCommits(new URLSearchParams("offset=-1"))).toEqual({
-      limit: 20,
-      offset: 0,
+    expect(validateListCommits(new URLSearchParams("page=0"))).toEqual({
+      page: 1,
+      perPage: 20,
     });
   });
 });

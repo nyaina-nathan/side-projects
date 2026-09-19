@@ -235,11 +235,16 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       commits: [],
-      has_more: false,
+      meta: {
+        page: 1,
+        perpage: 20,
+        total: 0,
+        totalPage: 0,
+      },
     });
   });
 
-  it("returns commits newest first and honors limit, offset, and has_more", async () => {
+  it("returns commits newest first and honors page and perPage", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
@@ -256,38 +261,38 @@ describe("GET /api/projects/{project_id}/github-connection/commits", () => {
     expect(all.status).toBe(200);
     const allBody = (await all.json()) as {
       commits: { message: string }[];
-      has_more: boolean;
+      meta: { page: number; perpage: number; total: number; totalPage: number };
     };
     expect(allBody.commits.map((c) => c.message)).toEqual(["newer", "older"]);
-    expect(allBody.has_more).toBe(false);
+    expect(allBody.meta).toEqual({ page: 1, perpage: 20, total: 2, totalPage: 1 });
 
     const limited = await listCommits(
       getRequest(
-        `/api/projects/${project.id}/github-connection/commits?limit=1`,
+        `/api/projects/${project.id}/github-connection/commits?perPage=1`,
         user.accessCookie,
       ),
       projectParams(project.id),
     );
     const limitedBody = (await limited.json()) as {
       commits: { message: string }[];
-      has_more: boolean;
+      meta: { page: number; perpage: number; total: number; totalPage: number };
     };
     expect(limitedBody.commits.map((c) => c.message)).toEqual(["newer"]);
-    expect(limitedBody.has_more).toBe(true);
+    expect(limitedBody.meta).toEqual({ page: 1, perpage: 1, total: 2, totalPage: 2 });
 
     const offset = await listCommits(
       getRequest(
-        `/api/projects/${project.id}/github-connection/commits?limit=1&offset=1`,
+        `/api/projects/${project.id}/github-connection/commits?page=2&perPage=1`,
         user.accessCookie,
       ),
       projectParams(project.id),
     );
     const offsetBody = (await offset.json()) as {
       commits: { message: string }[];
-      has_more: boolean;
+      meta: { page: number; perpage: number; total: number; totalPage: number };
     };
     expect(offsetBody.commits.map((c) => c.message)).toEqual(["older"]);
-    expect(offsetBody.has_more).toBe(false);
+    expect(offsetBody.meta).toEqual({ page: 2, perpage: 1, total: 2, totalPage: 2 });
   });
 
   it("returns 404 for an unknown project and 403 for another user's", async () => {

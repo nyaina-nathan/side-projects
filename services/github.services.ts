@@ -496,17 +496,24 @@ export async function listGithubCommits(
     );
   }
 
-  const commits = await prisma.commits.findMany({
-    where: { project_id: projectId },
-    orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
-    skip: input.offset,
-    take: input.limit + 1,
-  });
-
-  const hasMore = commits.length > input.limit;
+  const offset = (input.page - 1) * input.perPage;
+  const [commits, total] = await prisma.$transaction([
+    prisma.commits.findMany({
+      where: { project_id: projectId },
+      orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
+      skip: offset,
+      take: input.perPage,
+    }),
+    prisma.commits.count({ where: { project_id: projectId } }),
+  ]);
 
   return {
-    commits: commits.slice(0, input.limit).map(toCommit),
-    has_more: hasMore,
+    commits: commits.map(toCommit),
+    meta: {
+      page: input.page,
+      perpage: input.perPage,
+      total,
+      totalPage: Math.ceil(total / input.perPage),
+    },
   };
 }

@@ -68,10 +68,15 @@ export type Commit = {
 
 export type CommitList = {
   commits: Commit[];
-  has_more: boolean;
+  meta: {
+    page: number;
+    perpage: number;
+    total: number;
+    totalPage: number;
+  };
 };
 
 export type ListCommitsInput = {
-  limit: number;
-  offset: number;
+  page: number;
+  perPage: number;
 };
