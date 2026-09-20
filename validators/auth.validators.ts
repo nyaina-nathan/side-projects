@@ -13,6 +13,8 @@ const signupSchema = z.strictObject({
   password: z.string().min(8),
   full_name: z.string().min(1),
   username: z.string().min(1),
+  bio: z.string().nullable().default(null),
+  profile_picture_url: z.string().trim().pipe(z.url()).nullable().default(null),
 });
 
 const loginSchema = z.strictObject({
