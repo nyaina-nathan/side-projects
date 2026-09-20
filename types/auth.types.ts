@@ -14,6 +14,13 @@ export type LoginInput = {
   password: string;
 };
 
+export type UpdateCurrentUserInput = {
+  full_name?: string;
+  username?: string;
+  bio?: string | null;
+  profile_picture_url?: string | null;
+};
+
 export type User = {
   id: string;
   email: string;

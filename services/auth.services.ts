@@ -8,7 +8,7 @@ import {
   signAccessToken,
   verifyPassword,
 } from "@/lib/auth";
-import { AppError } from "@/lib/errors";
+import { AppError, conflict } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import type {
   AuthResponse,
@@ -16,6 +16,7 @@ import type {
   RefreshResult,
   SignupInput,
   TokenPair,
+  UpdateCurrentUserInput,
   User,
   UserProfile,
 } from "@/types/auth.types";
@@ -201,4 +202,52 @@ export async function getUserProfile(userId: string): Promise<UserProfile> {
   }
 
   return toUserProfile(user);
+}
+
+export async function updateCurrentUser(
+  userId: string,
+  input: UpdateCurrentUserInput,
+): Promise<UserProfile> {
+  const user = await prisma.users.findUnique({ where: { id: userId } });
+
+  if (!user) {
+    throw invalidAccessToken();
+  }
+
+  const data: Prisma.usersUpdateInput = {};
+
+  if (input.username !== undefined) {
+    const taken = await prisma.users.findFirst({
+      where: {
+        username: { equals: input.username, mode: "insensitive" },
+        id: { not: userId },
+      },
+      select: { id: true },
+    });
+
+    if (taken) {
+      throw conflict("Username already taken", "auth");
+    }
+
+    data.username = input.username;
+  }
+
+  if (input.full_name !== undefined) {
+    data.full_name = input.full_name;
+  }
+
+  if (input.bio !== undefined) {
+    data.bio = input.bio;
+  }
+
+  if (input.profile_picture_url !== undefined) {
+    data.profile_picture_url = input.profile_picture_url;
+  }
+
+  const updated = await prisma.users.update({
+    where: { id: userId },
+    data,
+  });
+
+  return toUserProfile(updated);
 }
