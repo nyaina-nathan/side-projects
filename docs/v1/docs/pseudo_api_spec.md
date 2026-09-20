@@ -19,11 +19,13 @@ Public.
   "email": "dev@example.com",
   "password": "plaintext-password",
   "full_name": "Ada Dev",
-  "username": "adadev"
+  "username": "adadev",
+  "bio": "Building small things.",
+  "profile_picture_url": "https://example.com/avatars/ada.png"
 }
 ```
 
-`email`, `password`, `full_name`, and `username` are all required. `password` must be at least 8 characters.
+`email`, `password`, `full_name`, and `username` are all required. `password` must be at least 8 characters. `bio` and `profile_picture_url` are optional and default to `null`.
 
 **Response `201`**
 ```json
@@ -33,6 +35,8 @@ Public.
     "email": "dev@example.com",
     "full_name": "Ada Dev",
     "username": "adadev",
+    "bio": "Building small things.",
+    "profile_picture_url": "https://example.com/avatars/ada.png",
     "created_at": "2026-09-14T10:00:00Z"
   },
   "access_token": "jwt-access-token",
@@ -85,8 +89,32 @@ Auth required — reads the `access_token` cookie, verifies it, and returns the 
 
 **Response `200`**
 ```json
-{ "id": "uuid", "email": "dev@example.com", "full_name": "Ada Dev", "username": "adadev" }
+{ "id": "uuid", "email": "dev@example.com", "full_name": "Ada Dev", "username": "adadev", "bio": null, "profile_picture_url": null }
 ```
+
+---
+
+### `PATCH /api/auth/me`
+Auth required — reads the `access_token` cookie. Partially updates the authenticated user's profile. All fields are optional, but **at least one field is required**.
+
+**Request** (partial)
+```json
+{
+  "full_name": "Ada Lovelace",
+  "username": "ada",
+  "bio": "Building small things.",
+  "profile_picture_url": "https://example.com/avatars/ada.png"
+}
+```
+
+`full_name` and `username` are trimmed before use and must be non-empty. If another user already has the requested `username` (case-insensitive), the request fails with `409`. Omitting a field leaves it unchanged. `bio` and `profile_picture_url` can be cleared: an empty string is stored as-is, and `null` is stored as `NULL`.
+
+**Response `200`** — updated user profile.
+```json
+{ "id": "uuid", "email": "dev@example.com", "full_name": "Ada Lovelace", "username": "ada", "bio": "Building small things.", "profile_picture_url": "https://example.com/avatars/ada.png" }
+```
+
+**Errors:** `409` username already taken, `422` invalid input or no fields provided.
 
 ---
 

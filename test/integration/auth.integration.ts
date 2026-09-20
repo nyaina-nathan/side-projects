@@ -1,7 +1,7 @@
 import type { NextResponse } from "next/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { POST as login } from "@/app/api/auth/login/route";
-import { GET as me } from "@/app/api/auth/me/route";
+import { GET as me, PATCH as updateMe } from "@/app/api/auth/me/route";
 import { POST as refresh } from "@/app/api/auth/refresh/route";
 import { POST as signup } from "@/app/api/auth/signup/route";
 import { prisma } from "@/lib/prisma";
@@ -13,6 +13,8 @@ const credentials = {
   password: "password123",
   full_name: "Ada Dev",
   username: "adadev",
+  bio: "Building small things.",
+  profile_picture_url: "https://example.com/avatars/ada.png",
 };
 
 function cookiesOf(response: Response): NextResponse {
@@ -37,6 +39,8 @@ describe("POST /api/auth/signup", () => {
         email: credentials.email,
         full_name: credentials.full_name,
         username: credentials.username,
+        bio: credentials.bio,
+        profile_picture_url: credentials.profile_picture_url,
       },
       access_token: expect.any(String),
       refresh_token: expect.any(String),
@@ -47,6 +51,8 @@ describe("POST /api/auth/signup", () => {
     });
     expect(user).not.toBeNull();
     expect(user?.password_hash).not.toBe(credentials.password);
+    expect(user?.bio).toBe(credentials.bio);
+    expect(user?.profile_picture_url).toBe(credentials.profile_picture_url);
 
     const tokens = await prisma.refresh_tokens.findMany({
       where: { id_user: user?.id },
@@ -161,6 +167,24 @@ describe("GET /api/auth/me", () => {
       email: user.email,
       full_name: "Ada Dev",
       username: "adadev",
+      bio: null,
+      profile_picture_url: null,
+    });
+  });
+
+  it("returns the bio and profile picture when set", async () => {
+    const user = await registerUser({
+      bio: "Building small things.",
+      profile_picture_url: "https://example.com/avatars/ada.png",
+    });
+
+    const response = await me(getRequest("/api/auth/me", user.accessCookie));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      id: user.id,
+      bio: "Building small things.",
+      profile_picture_url: "https://example.com/avatars/ada.png",
     });
   });
 
@@ -173,6 +197,156 @@ describe("GET /api/auth/me", () => {
   it("rejects a tampered token with 401", async () => {
     const response = await me(
       getRequest("/api/auth/me", "access_token=not-a-jwt"),
+    );
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("PATCH /api/auth/me", () => {
+  it("updates the provided fields and persists them", async () => {
+    const user = await registerUser();
+
+    const response = await updateMe(
+      jsonRequest("/api/auth/me", {
+        method: "PATCH",
+        cookie: user.accessCookie,
+        body: {
+          full_name: "Ada Lovelace",
+          username: "ada",
+          bio: "Building small things.",
+          profile_picture_url: "https://example.com/avatars/ada.png",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      id: user.id,
+      full_name: "Ada Lovelace",
+      username: "ada",
+      bio: "Building small things.",
+      profile_picture_url: "https://example.com/avatars/ada.png",
+    });
+
+    const row = await prisma.users.findUnique({ where: { id: user.id } });
+    expect(row?.full_name).toBe("Ada Lovelace");
+    expect(row?.username).toBe("ada");
+    expect(row?.bio).toBe("Building small things.");
+    expect(row?.profile_picture_url).toBe(
+      "https://example.com/avatars/ada.png",
+    );
+  });
+
+  it("leaves omitted fields unchanged", async () => {
+    const user = await registerUser({
+      bio: "keep me",
+      profile_picture_url: "https://example.com/avatars/ada.png",
+    });
+
+    const response = await updateMe(
+      jsonRequest("/api/auth/me", {
+        method: "PATCH",
+        cookie: user.accessCookie,
+        body: { username: "newname" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      username: "newname",
+      bio: "keep me",
+      profile_picture_url: "https://example.com/avatars/ada.png",
+    });
+  });
+
+  it("clears bio with an empty string and stores it as-is", async () => {
+    const user = await registerUser({ bio: "bye" });
+
+    const response = await updateMe(
+      jsonRequest("/api/auth/me", {
+        method: "PATCH",
+        cookie: user.accessCookie,
+        body: { bio: "" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ bio: "" });
+
+    const row = await prisma.users.findUnique({ where: { id: user.id } });
+    expect(row?.bio).toBe("");
+  });
+
+  it("clears bio with null and stores null", async () => {
+    const user = await registerUser({ bio: "bye" });
+
+    const response = await updateMe(
+      jsonRequest("/api/auth/me", {
+        method: "PATCH",
+        cookie: user.accessCookie,
+        body: { bio: null },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ bio: null });
+
+    const row = await prisma.users.findUnique({ where: { id: user.id } });
+    expect(row?.bio).toBeNull();
+  });
+
+  it("rejects an empty full_name with 422", async () => {
+    const user = await registerUser();
+
+    const response = await updateMe(
+      jsonRequest("/api/auth/me", {
+        method: "PATCH",
+        cookie: user.accessCookie,
+        body: { full_name: "" },
+      }),
+    );
+
+    expect(response.status).toBe(422);
+  });
+
+  it("rejects an empty body with 422", async () => {
+    const user = await registerUser();
+
+    const response = await updateMe(
+      jsonRequest("/api/auth/me", {
+        method: "PATCH",
+        cookie: user.accessCookie,
+        body: {},
+      }),
+    );
+
+    expect(response.status).toBe(422);
+  });
+
+  it("rejects a username already taken by another user with 409", async () => {
+    await registerUser({ username: "taken" });
+    const user = await registerUser({ username: "free" });
+
+    const response = await updateMe(
+      jsonRequest("/api/auth/me", {
+        method: "PATCH",
+        cookie: user.accessCookie,
+        body: { username: "Taken" },
+      }),
+    );
+
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body.error.message).toBe("Username already taken");
+  });
+
+  it("rejects a request without a cookie with 401", async () => {
+    const response = await updateMe(
+      jsonRequest("/api/auth/me", {
+        method: "PATCH",
+        body: { bio: "x" },
+      }),
     );
 
     expect(response.status).toBe(401);

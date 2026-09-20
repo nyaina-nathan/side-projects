@@ -8,7 +8,8 @@ import {
   signAccessToken,
   verifyPassword,
 } from "@/lib/auth";
-import { AppError } from "@/lib/errors";
+import { deleteImage, extractPublicId } from "@/lib/cloudinary";
+import { AppError, conflict } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import type {
   AuthResponse,
@@ -16,6 +17,7 @@ import type {
   RefreshResult,
   SignupInput,
   TokenPair,
+  UpdateCurrentUserInput,
   User,
   UserProfile,
 } from "@/types/auth.types";
@@ -25,6 +27,8 @@ type AuthUser = {
   email: string;
   full_name: string | null;
   username: string | null;
+  bio: string | null;
+  profile_picture_url: string | null;
   created_at: Date;
 };
 
@@ -34,6 +38,8 @@ function toUser(user: AuthUser): User {
     email: user.email,
     full_name: user.full_name,
     username: user.username,
+    bio: user.bio,
+    profile_picture_url: user.profile_picture_url,
     created_at: user.created_at.toISOString(),
   };
 }
@@ -44,6 +50,8 @@ function toUserProfile(user: AuthUser): UserProfile {
     email: user.email,
     full_name: user.full_name,
     username: user.username,
+    bio: user.bio,
+    profile_picture_url: user.profile_picture_url,
   };
 }
 
@@ -104,6 +112,8 @@ export async function signup(input: SignupInput): Promise<AuthResponse> {
         password_hash,
         full_name: input.full_name,
         username: input.username,
+        bio: input.bio,
+        profile_picture_url: input.profile_picture_url,
       },
     });
   } catch (error) {
@@ -193,4 +203,68 @@ export async function getUserProfile(userId: string): Promise<UserProfile> {
   }
 
   return toUserProfile(user);
+}
+
+export async function updateCurrentUser(
+  userId: string,
+  input: UpdateCurrentUserInput,
+): Promise<UserProfile> {
+  const user = await prisma.users.findUnique({ where: { id: userId } });
+
+  if (!user) {
+    throw invalidAccessToken();
+  }
+
+  const data: Prisma.usersUpdateInput = {};
+
+  if (input.username !== undefined) {
+    const taken = await prisma.users.findFirst({
+      where: {
+        username: { equals: input.username, mode: "insensitive" },
+        id: { not: userId },
+      },
+      select: { id: true },
+    });
+
+    if (taken) {
+      throw conflict("Username already taken", "auth");
+    }
+
+    data.username = input.username;
+  }
+
+  if (input.full_name !== undefined) {
+    data.full_name = input.full_name;
+  }
+
+  if (input.bio !== undefined) {
+    data.bio = input.bio;
+  }
+
+  if (input.profile_picture_url !== undefined) {
+    data.profile_picture_url = input.profile_picture_url;
+  }
+
+  const updated = await prisma.users.update({
+    where: { id: userId },
+    data,
+  });
+
+  if (
+    input.profile_picture_url &&
+    input.profile_picture_url !== user.profile_picture_url &&
+    user.profile_picture_url
+  ) {
+    const publicId = extractPublicId(user.profile_picture_url);
+
+    if (publicId) {
+      try {
+        await deleteImage(publicId);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  }
+
+  return toUserProfile(updated);
 }

@@ -141,3 +141,6 @@ DROP TRIGGER IF EXISTS trg_sticky_notes_updated_at ON sticky_notes;
 CREATE TRIGGER trg_sticky_notes_updated_at
     BEFORE UPDATE ON sticky_notes
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE users ADD COLUMN bio TEXT;
+ALTER TABLE users ADD COLUMN profile_picture_url TEXT;

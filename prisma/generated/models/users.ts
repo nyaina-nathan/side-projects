@@ -34,6 +34,8 @@ export type UsersMinAggregateOutputType = {
   updated_at: Date | null
   github_installation_id: string | null
   github_connected_at: Date | null
+  bio: string | null
+  profile_picture_url: string | null
 }
 
 export type UsersMaxAggregateOutputType = {
@@ -46,6 +48,8 @@ export type UsersMaxAggregateOutputType = {
   updated_at: Date | null
   github_installation_id: string | null
   github_connected_at: Date | null
+  bio: string | null
+  profile_picture_url: string | null
 }
 
 export type UsersCountAggregateOutputType = {
@@ -58,6 +62,8 @@ export type UsersCountAggregateOutputType = {
   updated_at: number
   github_installation_id: number
   github_connected_at: number
+  bio: number
+  profile_picture_url: number
   _all: number
 }
 
@@ -72,6 +78,8 @@ export type UsersMinAggregateInputType = {
   updated_at?: true
   github_installation_id?: true
   github_connected_at?: true
+  bio?: true
+  profile_picture_url?: true
 }
 
 export type UsersMaxAggregateInputType = {
@@ -84,6 +92,8 @@ export type UsersMaxAggregateInputType = {
   updated_at?: true
   github_installation_id?: true
   github_connected_at?: true
+  bio?: true
+  profile_picture_url?: true
 }
 
 export type UsersCountAggregateInputType = {
@@ -96,6 +106,8 @@ export type UsersCountAggregateInputType = {
   updated_at?: true
   github_installation_id?: true
   github_connected_at?: true
+  bio?: true
+  profile_picture_url?: true
   _all?: true
 }
 
@@ -181,6 +193,8 @@ export type UsersGroupByOutputType = {
   updated_at: Date
   github_installation_id: string | null
   github_connected_at: Date | null
+  bio: string | null
+  profile_picture_url: string | null
   _count: UsersCountAggregateOutputType | null
   _min: UsersMinAggregateOutputType | null
   _max: UsersMaxAggregateOutputType | null
@@ -214,6 +228,8 @@ export type usersWhereInput = {
   updated_at?: Prisma.DateTimeFilter<"users"> | Date | string
   github_installation_id?: Prisma.StringNullableFilter<"users"> | string | null
   github_connected_at?: Prisma.DateTimeNullableFilter<"users"> | Date | string | null
+  bio?: Prisma.StringNullableFilter<"users"> | string | null
+  profile_picture_url?: Prisma.StringNullableFilter<"users"> | string | null
   github_connections_github_connections_id_userTousers?: Prisma.Github_connectionsListRelationFilter
   projects?: Prisma.ProjectsListRelationFilter
   refresh_tokens?: Prisma.Refresh_tokensListRelationFilter
@@ -229,6 +245,8 @@ export type usersOrderByWithRelationInput = {
   updated_at?: Prisma.SortOrder
   github_installation_id?: Prisma.SortOrderInput | Prisma.SortOrder
   github_connected_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  profile_picture_url?: Prisma.SortOrderInput | Prisma.SortOrder
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsOrderByRelationAggregateInput
   projects?: Prisma.projectsOrderByRelationAggregateInput
   refresh_tokens?: Prisma.refresh_tokensOrderByRelationAggregateInput
@@ -247,6 +265,8 @@ export type usersWhereUniqueInput = Prisma.AtLeast<{
   updated_at?: Prisma.DateTimeFilter<"users"> | Date | string
   github_installation_id?: Prisma.StringNullableFilter<"users"> | string | null
   github_connected_at?: Prisma.DateTimeNullableFilter<"users"> | Date | string | null
+  bio?: Prisma.StringNullableFilter<"users"> | string | null
+  profile_picture_url?: Prisma.StringNullableFilter<"users"> | string | null
   github_connections_github_connections_id_userTousers?: Prisma.Github_connectionsListRelationFilter
   projects?: Prisma.ProjectsListRelationFilter
   refresh_tokens?: Prisma.Refresh_tokensListRelationFilter
@@ -262,6 +282,8 @@ export type usersOrderByWithAggregationInput = {
   updated_at?: Prisma.SortOrder
   github_installation_id?: Prisma.SortOrderInput | Prisma.SortOrder
   github_connected_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  profile_picture_url?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.usersCountOrderByAggregateInput
   _max?: Prisma.usersMaxOrderByAggregateInput
   _min?: Prisma.usersMinOrderByAggregateInput
@@ -280,6 +302,8 @@ export type usersScalarWhereWithAggregatesInput = {
   updated_at?: Prisma.DateTimeWithAggregatesFilter<"users"> | Date | string
   github_installation_id?: Prisma.StringNullableWithAggregatesFilter<"users"> | string | null
   github_connected_at?: Prisma.DateTimeNullableWithAggregatesFilter<"users"> | Date | string | null
+  bio?: Prisma.StringNullableWithAggregatesFilter<"users"> | string | null
+  profile_picture_url?: Prisma.StringNullableWithAggregatesFilter<"users"> | string | null
 }
 
 export type usersCreateInput = {
@@ -292,6 +316,8 @@ export type usersCreateInput = {
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
   projects?: Prisma.projectsCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensCreateNestedManyWithoutUsersInput
@@ -307,6 +333,8 @@ export type usersUncheckedCreateInput = {
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
   projects?: Prisma.projectsUncheckedCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedCreateNestedManyWithoutUsersInput
@@ -322,6 +350,8 @@ export type usersUpdateInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
   projects?: Prisma.projectsUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUpdateManyWithoutUsersNestedInput
@@ -337,6 +367,8 @@ export type usersUncheckedUpdateInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
   projects?: Prisma.projectsUncheckedUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedUpdateManyWithoutUsersNestedInput
@@ -352,6 +384,8 @@ export type usersCreateManyInput = {
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
 }
 
 export type usersUpdateManyMutationInput = {
@@ -364,6 +398,8 @@ export type usersUpdateManyMutationInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type usersUncheckedUpdateManyInput = {
@@ -376,6 +412,8 @@ export type usersUncheckedUpdateManyInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type UsersScalarRelationFilter = {
@@ -393,6 +431,8 @@ export type usersCountOrderByAggregateInput = {
   updated_at?: Prisma.SortOrder
   github_installation_id?: Prisma.SortOrder
   github_connected_at?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  profile_picture_url?: Prisma.SortOrder
 }
 
 export type usersMaxOrderByAggregateInput = {
@@ -405,6 +445,8 @@ export type usersMaxOrderByAggregateInput = {
   updated_at?: Prisma.SortOrder
   github_installation_id?: Prisma.SortOrder
   github_connected_at?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  profile_picture_url?: Prisma.SortOrder
 }
 
 export type usersMinOrderByAggregateInput = {
@@ -417,6 +459,8 @@ export type usersMinOrderByAggregateInput = {
   updated_at?: Prisma.SortOrder
   github_installation_id?: Prisma.SortOrder
   github_connected_at?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  profile_picture_url?: Prisma.SortOrder
 }
 
 export type usersCreateNestedOneWithoutGithub_connections_github_connections_id_userTousersInput = {
@@ -471,6 +515,8 @@ export type usersCreateWithoutGithub_connections_github_connections_id_userTouse
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
   projects?: Prisma.projectsCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensCreateNestedManyWithoutUsersInput
 }
@@ -485,6 +531,8 @@ export type usersUncheckedCreateWithoutGithub_connections_github_connections_id_
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
   projects?: Prisma.projectsUncheckedCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedCreateNestedManyWithoutUsersInput
 }
@@ -515,6 +563,8 @@ export type usersUpdateWithoutGithub_connections_github_connections_id_userTouse
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   projects?: Prisma.projectsUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUpdateManyWithoutUsersNestedInput
 }
@@ -529,6 +579,8 @@ export type usersUncheckedUpdateWithoutGithub_connections_github_connections_id_
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   projects?: Prisma.projectsUncheckedUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedUpdateManyWithoutUsersNestedInput
 }
@@ -543,6 +595,8 @@ export type usersCreateWithoutProjectsInput = {
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
   refresh_tokens?: Prisma.refresh_tokensCreateNestedManyWithoutUsersInput
 }
@@ -557,6 +611,8 @@ export type usersUncheckedCreateWithoutProjectsInput = {
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedCreateNestedManyWithoutUsersInput
 }
@@ -587,6 +643,8 @@ export type usersUpdateWithoutProjectsInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUpdateManyWithoutUsersNestedInput
 }
@@ -601,6 +659,8 @@ export type usersUncheckedUpdateWithoutProjectsInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedUpdateManyWithoutUsersNestedInput
 }
@@ -615,6 +675,8 @@ export type usersCreateWithoutRefresh_tokensInput = {
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
   projects?: Prisma.projectsCreateNestedManyWithoutUsersInput
 }
@@ -629,6 +691,8 @@ export type usersUncheckedCreateWithoutRefresh_tokensInput = {
   updated_at?: Date | string
   github_installation_id?: string | null
   github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
   projects?: Prisma.projectsUncheckedCreateNestedManyWithoutUsersInput
 }
@@ -659,6 +723,8 @@ export type usersUpdateWithoutRefresh_tokensInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
   projects?: Prisma.projectsUpdateManyWithoutUsersNestedInput
 }
@@ -673,6 +739,8 @@ export type usersUncheckedUpdateWithoutRefresh_tokensInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
   projects?: Prisma.projectsUncheckedUpdateManyWithoutUsersNestedInput
 }
@@ -736,6 +804,8 @@ export type usersSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   updated_at?: boolean
   github_installation_id?: boolean
   github_connected_at?: boolean
+  bio?: boolean
+  profile_picture_url?: boolean
   github_connections_github_connections_id_userTousers?: boolean | Prisma.users$github_connections_github_connections_id_userTousersArgs<ExtArgs>
   projects?: boolean | Prisma.users$projectsArgs<ExtArgs>
   refresh_tokens?: boolean | Prisma.users$refresh_tokensArgs<ExtArgs>
@@ -752,6 +822,8 @@ export type usersSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   updated_at?: boolean
   github_installation_id?: boolean
   github_connected_at?: boolean
+  bio?: boolean
+  profile_picture_url?: boolean
 }, ExtArgs["result"]["users"]>
 
 export type usersSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -764,6 +836,8 @@ export type usersSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   updated_at?: boolean
   github_installation_id?: boolean
   github_connected_at?: boolean
+  bio?: boolean
+  profile_picture_url?: boolean
 }, ExtArgs["result"]["users"]>
 
 export type usersSelectScalar = {
@@ -776,9 +850,11 @@ export type usersSelectScalar = {
   updated_at?: boolean
   github_installation_id?: boolean
   github_connected_at?: boolean
+  bio?: boolean
+  profile_picture_url?: boolean
 }
 
-export type usersOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "full_name" | "username" | "password_hash" | "created_at" | "updated_at" | "github_installation_id" | "github_connected_at", ExtArgs["result"]["users"]>
+export type usersOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "full_name" | "username" | "password_hash" | "created_at" | "updated_at" | "github_installation_id" | "github_connected_at" | "bio" | "profile_picture_url", ExtArgs["result"]["users"]>
 export type usersInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   github_connections_github_connections_id_userTousers?: boolean | Prisma.users$github_connections_github_connections_id_userTousersArgs<ExtArgs>
   projects?: boolean | Prisma.users$projectsArgs<ExtArgs>
@@ -805,6 +881,8 @@ export type $usersPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     updated_at: Date
     github_installation_id: string | null
     github_connected_at: Date | null
+    bio: string | null
+    profile_picture_url: string | null
   }, ExtArgs["result"]["users"]>
   composites: {}
 }
@@ -1240,6 +1318,8 @@ export interface usersFieldRefs {
   readonly updated_at: Prisma.FieldRef<"users", 'DateTime'>
   readonly github_installation_id: Prisma.FieldRef<"users", 'String'>
   readonly github_connected_at: Prisma.FieldRef<"users", 'DateTime'>
+  readonly bio: Prisma.FieldRef<"users", 'String'>
+  readonly profile_picture_url: Prisma.FieldRef<"users", 'String'>
 }
     
 

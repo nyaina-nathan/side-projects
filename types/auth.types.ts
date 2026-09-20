@@ -5,6 +5,8 @@ export type SignupInput = {
   password: string;
   full_name: string;
   username: string;
+  bio: string | null;
+  profile_picture_url: string | null;
 };
 
 export type LoginInput = {
@@ -12,11 +14,20 @@ export type LoginInput = {
   password: string;
 };
 
+export type UpdateCurrentUserInput = {
+  full_name?: string;
+  username?: string;
+  bio?: string | null;
+  profile_picture_url?: string | null;
+};
+
 export type User = {
   id: string;
   email: string;
   full_name: string | null;
   username: string | null;
+  bio: string | null;
+  profile_picture_url: string | null;
   created_at: string;
 };
 

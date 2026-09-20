@@ -6,6 +6,8 @@ const prismaMock = vi.hoisted(() => ({
   users: {
     create: vi.fn(),
     findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    update: vi.fn(),
   },
   refresh_tokens: {
     create: vi.fn(),
@@ -26,17 +28,24 @@ const authMock = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/auth", () => authMock);
+vi.mock("@/lib/cloudinary", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/cloudinary")>();
+  return { ...actual, deleteImage: vi.fn() };
+});
 
+import { deleteImage } from "@/lib/cloudinary";
 import {
   getUserProfile,
   login,
   refresh,
   signup,
+  updateCurrentUser,
 } from "@/services/auth.services";
 import {
   validateLogin,
   validateRefreshToken,
   validateSignup,
+  validateUpdateCurrentUser,
 } from "@/validators/auth.validators";
 
 const baseUser = {
@@ -44,6 +53,8 @@ const baseUser = {
   email: "dev@example.com",
   full_name: "Ada Dev",
   username: "adadev",
+  bio: "Building small things.",
+  profile_picture_url: "https://example.com/avatars/ada.png",
   password_hash: "hashed-password",
   created_at: new Date("2026-01-01T00:00:00.000Z"),
   updated_at: new Date("2026-01-01T00:00:00.000Z"),
@@ -54,6 +65,8 @@ const signupInput = {
   password: "password123",
   full_name: "Ada Dev",
   username: "adadev",
+  bio: "Building small things.",
+  profile_picture_url: "https://example.com/avatars/ada.png",
 };
 
 function createKnownError(code: string) {
@@ -115,6 +128,8 @@ describe("signup", () => {
         password_hash: "hashed-password",
         full_name: "Ada Dev",
         username: "adadev",
+        bio: "Building small things.",
+        profile_picture_url: "https://example.com/avatars/ada.png",
       },
     });
     expect(authMock.signAccessToken).toHaveBeenCalledWith({
@@ -128,6 +143,8 @@ describe("signup", () => {
         email: "dev@example.com",
         full_name: "Ada Dev",
         username: "adadev",
+        bio: "Building small things.",
+        profile_picture_url: "https://example.com/avatars/ada.png",
         created_at: "2026-01-01T00:00:00.000Z",
       },
       access_token: "access-token",
@@ -311,6 +328,8 @@ describe("getUserProfile", () => {
       email: "dev@example.com",
       full_name: "Ada Dev",
       username: "adadev",
+      bio: "Building small things.",
+      profile_picture_url: "https://example.com/avatars/ada.png",
     });
   });
 
@@ -321,6 +340,197 @@ describe("getUserProfile", () => {
       status: 401,
       message: "Missing or invalid access token",
     });
+  });
+});
+
+describe("updateCurrentUser", () => {
+  it("updates only the provided fields", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      full_name: "Ada Lovelace",
+    });
+
+    const result = await updateCurrentUser("user-1", {
+      full_name: "Ada Lovelace",
+    });
+
+    expect(prismaMock.users.findFirst).not.toHaveBeenCalled();
+    expect(prismaMock.users.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { full_name: "Ada Lovelace" },
+    });
+    expect(result.full_name).toBe("Ada Lovelace");
+  });
+
+  it("rejects a taken username with 409 using a case-insensitive check", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    prismaMock.users.findFirst.mockResolvedValue({ id: "user-2" });
+
+    await expect(
+      updateCurrentUser("user-1", { username: "NewName" }),
+    ).rejects.toMatchObject({
+      status: 409,
+      title: "Conflict",
+      message: "Username already taken",
+      origin: "auth",
+    });
+
+    expect(prismaMock.users.findFirst).toHaveBeenCalledWith({
+      where: {
+        username: { equals: "NewName", mode: "insensitive" },
+        id: { not: "user-1" },
+      },
+      select: { id: true },
+    });
+    expect(prismaMock.users.update).not.toHaveBeenCalled();
+  });
+
+  it("updates the username when it is free", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    prismaMock.users.findFirst.mockResolvedValue(null);
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      username: "ada",
+    });
+
+    await updateCurrentUser("user-1", { username: "ada" });
+
+    expect(prismaMock.users.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { username: "ada" },
+    });
+  });
+
+  it("clears bio and profile picture with empty strings", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      bio: "",
+      profile_picture_url: "",
+    });
+
+    const result = await updateCurrentUser("user-1", {
+      bio: "",
+      profile_picture_url: "",
+    });
+
+    expect(prismaMock.users.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { bio: "", profile_picture_url: "" },
+    });
+    expect(result.bio).toBe("");
+  });
+
+  it("stores null as null", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    prismaMock.users.update.mockResolvedValue({ ...baseUser, bio: null });
+
+    await updateCurrentUser("user-1", { bio: null });
+
+    expect(prismaMock.users.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { bio: null },
+    });
+  });
+
+  it("rejects with 401 when the user is missing", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(null);
+
+    await expect(
+      updateCurrentUser("user-1", { full_name: "Ada" }),
+    ).rejects.toMatchObject({
+      status: 401,
+      message: "Missing or invalid access token",
+    });
+  });
+
+  it("deletes the previous Cloudinary picture after a successful update", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1789900235/side_projects/test_hafa.png",
+    });
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+    });
+
+    await updateCurrentUser("user-1", {
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+    });
+
+    expect(vi.mocked(deleteImage)).toHaveBeenCalledWith(
+      "side_projects/test_hafa",
+    );
+    expect(prismaMock.users.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: {
+        profile_picture_url:
+          "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+      },
+    });
+  });
+
+  it("does not delete when the previous picture is not on Cloudinary", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url: "https://example.com/avatars/new.png",
+    });
+
+    await updateCurrentUser("user-1", {
+      profile_picture_url: "https://example.com/avatars/new.png",
+    });
+
+    expect(vi.mocked(deleteImage)).not.toHaveBeenCalled();
+  });
+
+  it("does not delete when the picture is cleared", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/old.png",
+    });
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url: "",
+    });
+
+    await updateCurrentUser("user-1", { profile_picture_url: "" });
+
+    expect(vi.mocked(deleteImage)).not.toHaveBeenCalled();
+  });
+
+  it("does not fail when deleting the previous picture fails", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/old.png",
+    });
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+    });
+    vi.mocked(deleteImage).mockRejectedValue(
+      new AppError("Internal Server Error", 500, "Image deletion failed", "upload"),
+    );
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      updateCurrentUser("user-1", {
+        profile_picture_url:
+          "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+      }),
+    ).resolves.toMatchObject({ id: "user-1" });
+
+    expect(vi.mocked(deleteImage)).toHaveBeenCalledWith("side_projects/old");
+    expect(consoleSpy).toHaveBeenCalled();
+
+    consoleSpy.mockRestore();
   });
 });
 
@@ -338,7 +548,30 @@ describe("validateSignup", () => {
       password: "password123",
       full_name: "Ada",
       username: "ada",
+      bio: null,
+      profile_picture_url: null,
     });
+  });
+
+  it("accepts an optional bio and profile picture URL", () => {
+    expect(
+      validateSignup({
+        ...signupInput,
+        profile_picture_url: " https://example.com/avatars/ada.png ",
+      }),
+    ).toEqual({
+      ...signupInput,
+      profile_picture_url: "https://example.com/avatars/ada.png",
+    });
+  });
+
+  it("throws 422 for an invalid profile picture URL", () => {
+    const error = getError(() =>
+      validateSignup({ ...signupInput, profile_picture_url: "not-a-url" }),
+    );
+
+    expect(error.message).toContain("Invalid fields:");
+    expect(error.message).toContain("profile_picture_url");
   });
 
   it("throws 422 for a missing body", () => {
@@ -377,6 +610,76 @@ describe("validateSignup", () => {
     );
 
     expect(error.message).toContain("Unrecognized fields: extra.");
+  });
+});
+
+describe("validateUpdateCurrentUser", () => {
+  it("returns only the provided fields and trims them", () => {
+    expect(validateUpdateCurrentUser({ full_name: "  Ada  " })).toEqual({
+      full_name: "Ada",
+    });
+  });
+
+  it("accepts and trims a profile picture URL", () => {
+    expect(
+      validateUpdateCurrentUser({
+        profile_picture_url: " https://example.com/a.png ",
+      }),
+    ).toEqual({ profile_picture_url: "https://example.com/a.png" });
+  });
+
+  it("accepts empty strings for bio and profile picture", () => {
+    expect(
+      validateUpdateCurrentUser({ bio: "", profile_picture_url: "" }),
+    ).toEqual({ bio: "", profile_picture_url: "" });
+  });
+
+  it("accepts null for bio and profile picture", () => {
+    expect(
+      validateUpdateCurrentUser({ bio: null, profile_picture_url: null }),
+    ).toEqual({ bio: null, profile_picture_url: null });
+  });
+
+  it("throws 422 for an empty body", () => {
+    const error = getError(() => validateUpdateCurrentUser({}));
+
+    expect(error.status).toBe(422);
+    expect(error.message).toContain("At least one of");
+  });
+
+  it("throws 422 for a missing body", () => {
+    const error = getError(() => validateUpdateCurrentUser(undefined));
+
+    expect(error.status).toBe(422);
+    expect(error.message).toBe(
+      "Missing request body. Please provide: full_name, username, bio, profile_picture_url.",
+    );
+  });
+
+  it("rejects empty full_name and username", () => {
+    expect(
+      getError(() => validateUpdateCurrentUser({ full_name: "" })).status,
+    ).toBe(422);
+    expect(
+      getError(() => validateUpdateCurrentUser({ username: "   " })).status,
+    ).toBe(422);
+  });
+
+  it("throws 422 for an invalid profile picture URL", () => {
+    const error = getError(() =>
+      validateUpdateCurrentUser({ profile_picture_url: "not-a-url" }),
+    );
+
+    expect(error.message).toContain("Invalid fields:");
+    expect(error.message).toContain("profile_picture_url");
+  });
+
+  it("throws 422 for unrecognized fields", () => {
+    const error = getError(() =>
+      validateUpdateCurrentUser({ email: "dev@example.com" }),
+    );
+
+    expect(error.message).toContain("Unrecognized fields: email.");
   });
 });
 
