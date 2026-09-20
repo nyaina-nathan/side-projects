@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { AppError, notFound } from "@/lib/errors";
 
+export { extractPublicId } from "@/lib/cloudinary-url";
+
 const REQUEST_TIMEOUT_MS = 55_000;
 
 type CloudinaryUploadResponse = {
@@ -22,26 +24,6 @@ function sign(params: Record<string, string | number>, apiSecret: string) {
     .join("&");
 
   return createHash("sha1").update(`${toSign}${apiSecret}`).digest("hex");
-}
-
-export function extractPublicId(url: string): string | null {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-
-  if (parsed.hostname !== "res.cloudinary.com") {
-    return null;
-  }
-
-  const match = parsed.pathname.match(/\/upload\/(?:v\d+\/)?(.+)$/);
-  if (!match) {
-    return null;
-  }
-
-  return decodeURIComponent(match[1]).replace(/\.[^./]+$/, "");
 }
 
 function requireEnv(name: string): string {
