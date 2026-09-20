@@ -1,9 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Commit, CommitList } from "@/types/github.types";
 
 const PER_PAGE = 10;
+
+function commitsSignature(commits: Commit[]): string {
+  const newest = commits[0];
+
+  return `${commits.length}:${newest ? `${newest.id}:${newest.sha}` : "empty"}`;
+}
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -46,6 +52,22 @@ export function CommitHistory({
   const [totalPage, setTotalPage] = useState(initialTotalPage);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const signature = commitsSignature(initialCommits);
+  const previousSignature = useRef(signature);
+
+  useEffect(() => {
+    if (previousSignature.current === signature) {
+      return;
+    }
+
+    previousSignature.current = signature;
+    setCommits(initialCommits.slice(0, PER_PAGE));
+    setPage(1);
+    setTotalPage(Math.max(1, Math.ceil(initialCommits.length / PER_PAGE)));
+    setLoading(false);
+    setError(null);
+  }, [initialCommits, signature]);
 
   async function changePage(nextPage: number) {
     if (loading || nextPage < 1 || nextPage > totalPage || nextPage === page) {

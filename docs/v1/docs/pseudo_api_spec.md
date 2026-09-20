@@ -356,7 +356,7 @@ Verifies `state`, checks that the `user_id` it carries matches the authenticated
 ---
 
 ### `POST /api/projects/{project_id}/github-connection/sync`
-Manual "refresh now" — mints a fresh installation token, checks for new commits since the last sync (`last_synced_at`), and upserts them into the `commits` table. Does **not** by itself generate a summary; pair with `/summaries/regenerate` on the frontend, or have this endpoint call it internally if you want one button to do both (recommend deciding this once the frontend flow is designed).
+Manual "refresh now" — mints a fresh installation token, refetches the repository's commit history, and replaces the project's stored commits with the fresh set (updating the connection's sync metadata). Does **not** by itself generate a summary; pair with `/summaries/regenerate` on the frontend, or have this endpoint call it internally if you want one button to do both (recommend deciding this once the frontend flow is designed).
 
 **Response `200`**
 ```json

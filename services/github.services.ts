@@ -1,7 +1,7 @@
 import { RequestError } from "@octokit/request-error";
 import { AppError, badRequest, forbidden } from "@/lib/errors";
 import {
-  fetchCommitsSince,
+  fetchCommits,
   buildGithubInstallUrl,
   generateSignedState,
   listInstallationRepos,
@@ -219,73 +219,69 @@ async function fetchAndPersistCommits(
   projectId: string,
   connection: SyncableConnection,
   installationId: string,
-  options: { since?: string; untilSha?: string } = {},
 ): Promise<SyncResult> {
-  let commitsResult: Awaited<ReturnType<typeof fetchCommitsSince>>;
-
-  const fetchOptions: { since?: string; untilSha?: string } = {};
-  if (options.since) fetchOptions.since = options.since;
-  if (options.untilSha) fetchOptions.untilSha = options.untilSha;
+  let commits: Awaited<ReturnType<typeof fetchCommits>>["commits"];
 
   try {
-    commitsResult = await fetchCommitsSince(
-      Number(installationId),
-      connection.repo_owner,
-      connection.repo_name,
-      fetchOptions,
-    );
+    commits = (
+      await fetchCommits(
+        Number(installationId),
+        connection.repo_owner,
+        connection.repo_name,
+      )
+    ).commits;
   } catch (error) {
     throw await githubSyncError(error, connection.id);
   }
 
-  const { commits, reachedUntilSha } = commitsResult;
-
-  if (options.untilSha && !reachedUntilSha && commits.length > 0) {
-    throw badRequest(
-      "Repository history appears to have been rewritten or exceeds the sync limit. Please reconnect the repository to perform a full sync.",
-      "github",
-    );
-  }
+  const now = new Date();
+  const latestSha = commits[0]?.sha ?? null;
+  const syncMetadata = {
+    last_synced_sha: latestSha,
+    last_synced_at: now,
+    status: "active",
+  };
 
   if (commits.length === 0) {
+    await prisma.$transaction([
+      prisma.commits.deleteMany({ where: { project_id: projectId } }),
+      prisma.github_connections.update({
+        where: { project_id: projectId },
+        data: syncMetadata,
+      }),
+    ]);
+
     return {
       new_commits: 0,
-      last_synced_sha: connection.last_synced_sha,
-      last_synced_at: connection.last_synced_at
-        ? connection.last_synced_at.toISOString()
-        : null,
+      last_synced_sha: null,
+      last_synced_at: now.toISOString(),
     };
   }
 
-  const { count: newCommits } = await prisma.commits.createMany({
-    data: commits.map((commit) => ({
-      project_id: projectId,
-      sha: commit.sha,
-      message: commit.message,
-      author_name: commit.author?.name || "Unknown",
-      author_username: commit.author_username,
-      authored_at: commit.author?.date
-        ? new Date(commit.author.date)
-        : new Date(),
-      url: commit.html_url,
-    })),
-    skipDuplicates: true,
-  });
-
-  const latestSha = commits[0].sha;
-  const now = new Date();
-
-  await prisma.github_connections.update({
-    where: { project_id: projectId },
-    data: {
-      last_synced_sha: latestSha,
-      last_synced_at: now,
-      status: "active",
-    },
-  });
+  await prisma.$transaction([
+    prisma.commits.deleteMany({ where: { project_id: projectId } }),
+    prisma.commits.createMany({
+      data: commits.map((commit) => ({
+        project_id: projectId,
+        sha: commit.sha,
+        message: commit.message,
+        author_name: commit.author?.name || "Unknown",
+        author_username: commit.author_username,
+        authored_at: commit.author?.date
+          ? new Date(commit.author.date)
+          : new Date(),
+        url: commit.html_url,
+      })),
+      skipDuplicates: true,
+    }),
+    prisma.github_connections.update({
+      where: { project_id: projectId },
+      data: syncMetadata,
+    }),
+  ]);
 
   return {
-    new_commits: newCommits,
+    new_commits: commits.length,
     last_synced_sha: latestSha,
     last_synced_at: now.toISOString(),
   };
@@ -343,10 +339,6 @@ export async function connectGithubRepo(
     (existing.repo_owner !== repo.owner.login ||
       existing.repo_name !== repo.name);
 
-  if (repoSwitched) {
-    await prisma.commits.deleteMany({ where: { project_id: projectId } });
-  }
-
   const isSameRepo =
     existing !== null &&
     existing.repo_owner === repo.owner.login &&
@@ -383,7 +375,6 @@ export async function connectGithubRepo(
     projectId,
     connection,
     user.github_installation_id,
-    {},
   );
 
   return toGithubConnectionStatus({
@@ -462,18 +453,10 @@ export async function syncGithubConnection(
     );
   }
 
-  const since = connection.last_synced_at
-    ? new Date(connection.last_synced_at.getTime() - 30_000).toISOString()
-    : undefined;
-
   return fetchAndPersistCommits(
     projectId,
     connection,
     owner.github_installation_id,
-    {
-      since,
-      untilSha: connection.last_synced_sha ?? undefined,
-    },
   );
 }
 

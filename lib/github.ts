@@ -142,23 +142,20 @@ export async function listInstallationRepos(
 }
 
 type FetchCommitsOptions = {
-  since?: string;
-  untilSha?: string;
   maxPages?: number;
 };
 
-export async function fetchCommitsSince(
+export async function fetchCommits(
   installationId: number,
   owner: string,
   repo: string,
   options: FetchCommitsOptions = {}
 ) {
-  const { since, untilSha, maxPages = 10 } = options;
+  const { maxPages = 10 } = options;
   const octokit = await getGitHubAppInstallationOctokit(installationId);
 
   const commits = [];
   let page = 1;
-  let reachedUntilSha = false;
 
   while (page <= maxPages) {
     const response = await octokit.request(
@@ -166,18 +163,12 @@ export async function fetchCommitsSince(
       {
         owner,
         repo,
-        since: since ? new Date(since).toISOString() : undefined,
         per_page: 100,
         page,
       }
     );
 
     for (const commit of response.data) {
-      if (untilSha && commit.sha === untilSha) {
-        reachedUntilSha = true;
-        break;
-      }
-
       commits.push({
         sha: commit.sha,
         message: commit.commit.message,
@@ -191,11 +182,11 @@ export async function fetchCommitsSince(
       });
     }
 
-    if (reachedUntilSha || response.data.length < 100) break;
+    if (response.data.length < 100) break;
     page += 1;
   }
 
-  return { commits, reachedUntilSha };
+  return { commits };
 }
 
 export async function fetchCommitDiff(
