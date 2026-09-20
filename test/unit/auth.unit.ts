@@ -28,7 +28,12 @@ const authMock = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/auth", () => authMock);
+vi.mock("@/lib/cloudinary", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/cloudinary")>();
+  return { ...actual, deleteImage: vi.fn() };
+});
 
+import { deleteImage } from "@/lib/cloudinary";
 import {
   getUserProfile,
   login,
@@ -438,6 +443,94 @@ describe("updateCurrentUser", () => {
       status: 401,
       message: "Missing or invalid access token",
     });
+  });
+
+  it("deletes the previous Cloudinary picture after a successful update", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1789900235/side_projects/test_hafa.png",
+    });
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+    });
+
+    await updateCurrentUser("user-1", {
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+    });
+
+    expect(vi.mocked(deleteImage)).toHaveBeenCalledWith(
+      "side_projects/test_hafa",
+    );
+    expect(prismaMock.users.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: {
+        profile_picture_url:
+          "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+      },
+    });
+  });
+
+  it("does not delete when the previous picture is not on Cloudinary", async () => {
+    prismaMock.users.findUnique.mockResolvedValue(baseUser);
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url: "https://example.com/avatars/new.png",
+    });
+
+    await updateCurrentUser("user-1", {
+      profile_picture_url: "https://example.com/avatars/new.png",
+    });
+
+    expect(vi.mocked(deleteImage)).not.toHaveBeenCalled();
+  });
+
+  it("does not delete when the picture is cleared", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/old.png",
+    });
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url: "",
+    });
+
+    await updateCurrentUser("user-1", { profile_picture_url: "" });
+
+    expect(vi.mocked(deleteImage)).not.toHaveBeenCalled();
+  });
+
+  it("does not fail when deleting the previous picture fails", async () => {
+    prismaMock.users.findUnique.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/old.png",
+    });
+    prismaMock.users.update.mockResolvedValue({
+      ...baseUser,
+      profile_picture_url:
+        "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+    });
+    vi.mocked(deleteImage).mockRejectedValue(
+      new AppError("Internal Server Error", 500, "Image deletion failed", "upload"),
+    );
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      updateCurrentUser("user-1", {
+        profile_picture_url:
+          "https://res.cloudinary.com/ovrsv8lw/image/upload/v1/side_projects/new.png",
+      }),
+    ).resolves.toMatchObject({ id: "user-1" });
+
+    expect(vi.mocked(deleteImage)).toHaveBeenCalledWith("side_projects/old");
+    expect(consoleSpy).toHaveBeenCalled();
+
+    consoleSpy.mockRestore();
   });
 });
 
