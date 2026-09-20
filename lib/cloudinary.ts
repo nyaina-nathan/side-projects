@@ -1,4 +1,5 @@
-import { AppError } from "@/lib/errors";
+import { createHash } from "node:crypto";
+import { AppError, notFound } from "@/lib/errors";
 
 const REQUEST_TIMEOUT_MS = 55_000;
 
@@ -6,8 +7,21 @@ type CloudinaryUploadResponse = {
   secure_url?: string;
 };
 
+type CloudinaryDestroyResponse = {
+  result?: string;
+};
+
 function uploadError(message: string): AppError {
   return new AppError("Internal Server Error", 500, message, "upload");
+}
+
+function sign(params: Record<string, string | number>, apiSecret: string) {
+  const toSign = Object.keys(params)
+    .sort()
+    .map((key) => `${key}=${params[key]}`)
+    .join("&");
+
+  return createHash("sha1").update(`${toSign}${apiSecret}`).digest("hex");
 }
 
 function requireEnv(name: string): string {
@@ -69,4 +83,59 @@ export async function uploadImage(
   }
 
   return data.secure_url;
+}
+
+export async function deleteImage(publicId: string): Promise<void> {
+  const cloudName = requireEnv("CLOUDINARY_CLOUD_NAME");
+  const apiKey = requireEnv("CLOUDINARY_API_KEY");
+  const apiSecret = requireEnv("CLOUDINARY_API_SECRET");
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = sign({ public_id: publicId, timestamp }, apiSecret);
+
+  const body = new URLSearchParams({
+    public_id: publicId,
+    timestamp: String(timestamp),
+    api_key: apiKey,
+    signature,
+  });
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+
+  try {
+    response = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: body.toString(),
+        signal: controller.signal,
+      },
+    );
+  } catch {
+    throw uploadError("Failed to reach the upload service");
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (!response.ok) {
+    throw uploadError("Image deletion failed");
+  }
+
+  const data = (await response.json().catch(() => undefined)) as
+    | CloudinaryDestroyResponse
+    | undefined;
+
+  if (data?.result === "not found") {
+    throw notFound("Image not found", "upload");
+  }
+
+  if (data?.result !== "ok") {
+    throw uploadError("Image deletion failed");
+  }
 }
