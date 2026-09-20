@@ -135,6 +135,40 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [Auth]
+      operationId: updateCurrentUser
+      summary: Update the authenticated user's profile
+      description: |
+        Partially updates the authenticated user. All fields are optional, but at
+        least one must be provided. `full_name` and `username` are trimmed. The
+        `username` must not already belong to another user (case-insensitive),
+        otherwise the request fails with `409`. Omitting a field leaves it
+        unchanged; passing `null` (or an empty string for `bio` /
+        `profile_picture_url`) clears it.
+      security:
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCurrentUserRequest'
+      responses:
+        '200':
+          description: The updated user profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /projects:
     get:
@@ -874,7 +908,7 @@ components:
   schemas:
     User:
       type: object
-      required: [id, email, full_name, username, created_at]
+      required: [id, email, full_name, username, bio, profile_picture_url, created_at]
       properties:
         id:
           type: string
@@ -886,13 +920,18 @@ components:
           type: [string, 'null']
         username:
           type: [string, 'null']
+        bio:
+          type: [string, 'null']
+        profile_picture_url:
+          type: [string, 'null']
+          format: uri
         created_at:
           type: string
           format: date-time
 
     UserProfile:
       type: object
-      required: [id, email, full_name, username]
+      required: [id, email, full_name, username, bio, profile_picture_url]
       properties:
         id:
           type: string
@@ -904,6 +943,11 @@ components:
           type: [string, 'null']
         username:
           type: [string, 'null']
+        bio:
+          type: [string, 'null']
+        profile_picture_url:
+          type: [string, 'null']
+          format: uri
 
     TokenPair:
       type: object
@@ -945,6 +989,28 @@ components:
         username:
           type: string
           minLength: 1
+        bio:
+          type: [string, 'null']
+        profile_picture_url:
+          type: [string, 'null']
+          format: uri
+
+    UpdateCurrentUserRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+        username:
+          type: string
+          minLength: 1
+        bio:
+          type: [string, 'null']
+        profile_picture_url:
+          type: [string, 'null']
+          format: uri
 
     LoginRequest:
       type: object
