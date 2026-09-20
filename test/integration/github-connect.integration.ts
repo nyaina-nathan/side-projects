@@ -4,25 +4,25 @@ import {
   POST as connectRepo,
 } from "@/app/api/projects/[project_id]/github-connection/route";
 import { POST as createProject } from "@/app/api/projects/route";
-import { fetchCommitsSince, listInstallationRepos } from "@/lib/github";
+import { fetchCommits, listInstallationRepos } from "@/lib/github";
 import { prisma } from "@/lib/prisma";
 import { truncateAll } from "./db";
 import { getRequest, jsonRequest, registerUser, type TestUser } from "./helpers";
 
 vi.mock("@/lib/github", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/github")>();
-  return { ...actual, listInstallationRepos: vi.fn(), fetchCommitsSince: vi.fn() };
+  return { ...actual, listInstallationRepos: vi.fn(), fetchCommits: vi.fn() };
 });
 
 const mockListRepos = vi.mocked(listInstallationRepos);
-const mockFetchCommits = vi.mocked(fetchCommitsSince);
+const mockFetchCommits = vi.mocked(fetchCommits);
 
 function reposResult(value: unknown) {
   return value as Awaited<ReturnType<typeof listInstallationRepos>>;
 }
 
 function commitsResult(value: unknown) {
-  return value as Awaited<ReturnType<typeof fetchCommitsSince>>;
+  return value as Awaited<ReturnType<typeof fetchCommits>>;
 }
 
 const repo = {
@@ -162,7 +162,7 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
     const project = await createProjectFor(user);
     await setInstallation(user);
     mockListRepos.mockResolvedValue(reposResult([repo]));
-    mockFetchCommits.mockResolvedValue(commitsResult({ commits, reachedUntilSha: true }));
+    mockFetchCommits.mockResolvedValue(commitsResult({ commits }));
 
     const response = await connect(user, project.id, "adadev/myproject");
 
@@ -180,7 +180,6 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
       123456,
       "adadev",
       "myproject",
-      {},
     );
 
     const connection = await prisma.github_connections.findUnique({
@@ -216,10 +215,10 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
     await setInstallation(user);
     mockListRepos.mockResolvedValue(reposResult([repo, otherRepo]));
 
-    mockFetchCommits.mockResolvedValueOnce(commitsResult({ commits, reachedUntilSha: true }));
+    mockFetchCommits.mockResolvedValueOnce(commitsResult({ commits }));
     await connect(user, project.id, "adadev/myproject");
 
-    mockFetchCommits.mockResolvedValueOnce(commitsResult({ commits: [otherCommit], reachedUntilSha: true }));
+    mockFetchCommits.mockResolvedValueOnce(commitsResult({ commits: [otherCommit] }));
     const response = await connect(user, project.id, "other/otherrepo");
 
     expect(response.status).toBe(201);
@@ -228,7 +227,6 @@ describe("POST /api/projects/{project_id}/github-connection", () => {
       123456,
       "other",
       "otherrepo",
-      {},
     );
 
     const stored = await prisma.commits.findMany({

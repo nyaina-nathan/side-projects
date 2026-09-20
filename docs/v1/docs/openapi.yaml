@@ -668,8 +668,8 @@ paths:
     post:
       tags: [GitHub]
       operationId: syncGithubConnection
-      summary: Sync new commits for a project
-      description: Mints a fresh installation token, fetches new commits since the last sync (using the last synced timestamp and SHA), and upserts them into the `commits` table. Does not generate a summary by itself.
+      summary: Re-sync a project's commits
+      description: Mints a fresh installation token, refetches the repository's commit history, replaces the project's stored commits with the fresh set, and updates the connection's sync metadata. Does not generate a summary by itself.
       parameters:
         - $ref: '#/components/parameters/PathProjectId'
       responses:

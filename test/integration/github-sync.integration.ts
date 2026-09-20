@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as createProject } from "@/app/api/projects/route";
 import { POST as syncConnection } from "@/app/api/projects/[project_id]/github-connection/sync/route";
-import { fetchCommitsSince } from "@/lib/github";
+import { fetchCommits } from "@/lib/github";
 import { prisma } from "@/lib/prisma";
 import { truncateAll } from "./db";
 import {
@@ -14,10 +14,10 @@ import {
 
 vi.mock("@/lib/github", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/github")>();
-  return { ...actual, fetchCommitsSince: vi.fn() };
+  return { ...actual, fetchCommits: vi.fn() };
 });
 
-const mockFetchCommits = vi.mocked(fetchCommitsSince);
+const mockFetchCommits = vi.mocked(fetchCommits);
 
 const projectParams = (project_id: string) => ({
   params: Promise.resolve({ project_id }),
@@ -119,7 +119,7 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
-    mockFetchCommits.mockResolvedValue({ commits, reachedUntilSha: true });
+    mockFetchCommits.mockResolvedValue({ commits });
 
     const response = await syncConnection(
       getRequest(`/api/projects/${project.id}/github-connection/sync`, user.accessCookie),
@@ -148,20 +148,20 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
     expect(connection?.last_synced_at).not.toBeNull();
   });
 
-  it("skips commits that were already synced", async () => {
+  it("replaces pre-existing commits with the refetched history", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
     await prisma.commits.create({
       data: {
         project_id: project.id,
-        sha: commits[0].sha,
-        message: commits[0].message,
-        authored_at: new Date("2026-01-02T00:00:00.000Z"),
-        url: commits[0].html_url,
+        sha: "c".repeat(40),
+        message: "stale commit",
+        authored_at: new Date("2025-12-01T00:00:00.000Z"),
+        url: "https://github.com/adadev/myproject/commit/cccc",
       },
     });
-    mockFetchCommits.mockResolvedValue({ commits, reachedUntilSha: true });
+    mockFetchCommits.mockResolvedValue({ commits });
 
     const response = await syncConnection(
       getRequest(`/api/projects/${project.id}/github-connection/sync`, user.accessCookie),
@@ -169,19 +169,31 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
     );
 
     const body = (await response.json()) as { new_commits: number };
-    expect(body.new_commits).toBe(1);
+    expect(body.new_commits).toBe(2);
 
-    const stored = await prisma.commits.count({
+    const stored = await prisma.commits.findMany({
       where: { project_id: project.id },
     });
-    expect(stored).toBe(2);
+    expect(stored).toHaveLength(2);
+    expect(stored.map((commit) => commit.sha).sort()).toEqual(
+      [commits[0].sha, commits[1].sha].sort(),
+    );
   });
 
-  it("returns zero commits without error when nothing changed", async () => {
+  it("clears commits and updates metadata when nothing changed", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
-    mockFetchCommits.mockResolvedValue({ commits: [], reachedUntilSha: false });
+    await prisma.commits.create({
+      data: {
+        project_id: project.id,
+        sha: "c".repeat(40),
+        message: "stale commit",
+        authored_at: new Date("2025-12-01T00:00:00.000Z"),
+        url: "https://github.com/adadev/myproject/commit/cccc",
+      },
+    });
+    mockFetchCommits.mockResolvedValue({ commits: [] });
 
     const response = await syncConnection(
       getRequest(`/api/projects/${project.id}/github-connection/sync`, user.accessCookie),
@@ -192,8 +204,13 @@ describe("POST /api/projects/{project_id}/github-connection/sync", () => {
     await expect(response.json()).resolves.toMatchObject({
       new_commits: 0,
       last_synced_sha: null,
-      last_synced_at: null,
+      last_synced_at: expect.any(String),
     });
+
+    const stored = await prisma.commits.count({
+      where: { project_id: project.id },
+    });
+    expect(stored).toBe(0);
   });
 
   it("flags the connection as errored on a GitHub auth failure", async () => {

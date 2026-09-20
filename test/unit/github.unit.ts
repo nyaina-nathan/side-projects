@@ -29,7 +29,7 @@ const githubMock = vi.hoisted(() => ({
   buildGithubInstallUrl: vi.fn(),
   verifySignedState: vi.fn(),
   listInstallationRepos: vi.fn(),
-  fetchCommitsSince: vi.fn(),
+  fetchCommits: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
@@ -435,7 +435,7 @@ describe("connectGithubRepo", () => {
     githubMock.listInstallationRepos.mockResolvedValue(repos);
     prismaMock.github_connections.findUnique.mockResolvedValue(existing);
     prismaMock.github_connections.upsert.mockResolvedValue(connectionRow);
-    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
+    githubMock.fetchCommits.mockResolvedValue({ commits });
     prismaMock.commits.createMany.mockResolvedValue({ count: 2 });
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
   }
@@ -455,14 +455,15 @@ describe("connectGithubRepo", () => {
     });
 
     expect(githubMock.listInstallationRepos).toHaveBeenCalledWith(123456);
-    expect(githubMock.fetchCommitsSince).toHaveBeenCalledWith(
+    expect(githubMock.fetchCommits).toHaveBeenCalledWith(
       123456,
       "adadev",
       "myproject",
-      {},
     );
 
-    expect(prismaMock.commits.deleteMany).not.toHaveBeenCalled();
+    expect(prismaMock.commits.deleteMany).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+    });
     expect(prismaMock.commits.createMany).toHaveBeenCalledWith({
       data: [
         {
@@ -520,12 +521,17 @@ describe("connectGithubRepo", () => {
     });
   });
 
-  it("keeps existing commits when reconnecting the same repository", async () => {
+  it("skips the sync when reconnecting an already-synced repository", async () => {
     mockConnectDeps(connectionRow);
+    prismaMock.github_connections.upsert.mockResolvedValue({
+      ...connectionRow,
+      last_synced_sha: commits[0].sha,
+    });
 
     await connectGithubRepo(USER_ID, PROJECT_ID, input);
 
     expect(prismaMock.commits.deleteMany).not.toHaveBeenCalled();
+    expect(githubMock.fetchCommits).not.toHaveBeenCalled();
   });
 });
 
@@ -602,43 +608,55 @@ describe("syncGithubConnection", () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it("returns zeros and writes nothing when there are no commits", async () => {
+  it("clears existing commits and updates metadata when the repo has no commits", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockResolvedValue({ commits: [], reachedUntilSha: false });
+    githubMock.fetchCommits.mockResolvedValue({ commits: [] });
 
     await expect(syncGithubConnection(USER_ID, PROJECT_ID)).resolves.toEqual({
       new_commits: 0,
       last_synced_sha: null,
-      last_synced_at: null,
+      last_synced_at: expect.any(String),
     });
 
+    expect(prismaMock.commits.deleteMany).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+    });
     expect(prismaMock.commits.createMany).not.toHaveBeenCalled();
-    expect(prismaMock.github_connections.update).not.toHaveBeenCalled();
+    expect(prismaMock.github_connections.update).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+      data: {
+        last_synced_sha: null,
+        last_synced_at: expect.any(Date),
+        status: "active",
+      },
+    });
   });
 
-  it("persists commits and updates the sync metadata", async () => {
+  it("replaces existing commits with a full refetch and updates the sync metadata", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
+    githubMock.fetchCommits.mockResolvedValue({ commits });
     prismaMock.commits.createMany.mockResolvedValue({ count: 2 });
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
 
     const result = await syncGithubConnection(USER_ID, PROJECT_ID);
 
-    expect(githubMock.fetchCommitsSince).toHaveBeenCalledWith(
+    expect(githubMock.fetchCommits).toHaveBeenCalledWith(
       123456,
       "adadev",
       "myproject",
-      {},
     );
 
+    expect(prismaMock.commits.deleteMany).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+    });
     expect(prismaMock.commits.createMany).toHaveBeenCalledWith({
       data: [
         {
@@ -675,43 +693,31 @@ describe("syncGithubConnection", () => {
     expect(result.last_synced_at).toEqual(expect.any(String));
   });
 
-  it("fetches incrementally since the last sync timestamp", async () => {
-    const syncedAt = new Date("2026-01-03T00:00:00.000Z");
-    const bufferedSince = new Date(syncedAt.getTime() - 30_000).toISOString();
+  it("ignores the last synced sha/timestamp and refetches everything", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
     prismaMock.github_connections.findUnique.mockResolvedValue({
       ...connectionRow,
       last_synced_sha: "abc123",
-      last_synced_at: syncedAt,
+      last_synced_at: new Date("2026-01-03T00:00:00.000Z"),
     });
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockResolvedValue({ commits: [], reachedUntilSha: true });
-
-    await syncGithubConnection(USER_ID, PROJECT_ID);
-
-    expect(githubMock.fetchCommitsSince).toHaveBeenCalledWith(
-      123456,
-      "adadev",
-      "myproject",
-      { since: bufferedSince, untilSha: "abc123" },
-    );
-  });
-
-  it("reports only the newly inserted commits when duplicates are skipped", async () => {
-    prismaMock.projects.findUnique.mockResolvedValue(projectRow);
-    prismaMock.github_connections.findUnique.mockResolvedValue(connectionRow);
-    prismaMock.users.findUnique.mockResolvedValue({
-      github_installation_id: "123456",
-    });
-    githubMock.fetchCommitsSince.mockResolvedValue({ commits, reachedUntilSha: true });
-    prismaMock.commits.createMany.mockResolvedValue({ count: 1 });
+    githubMock.fetchCommits.mockResolvedValue({ commits });
+    prismaMock.commits.createMany.mockResolvedValue({ count: 2 });
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
 
     const result = await syncGithubConnection(USER_ID, PROJECT_ID);
 
-    expect(result.new_commits).toBe(1);
+    expect(githubMock.fetchCommits).toHaveBeenCalledWith(
+      123456,
+      "adadev",
+      "myproject",
+    );
+    expect(prismaMock.commits.deleteMany).toHaveBeenCalledWith({
+      where: { project_id: PROJECT_ID },
+    });
+    expect(result.new_commits).toBe(2);
   });
 
   it("flags the connection as errored on a GitHub auth failure", async () => {
@@ -720,7 +726,7 @@ describe("syncGithubConnection", () => {
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockRejectedValue(
+    githubMock.fetchCommits.mockRejectedValue(
       new Error("401 Bad credentials"),
     );
     prismaMock.github_connections.update.mockResolvedValue(connectionRow);
@@ -741,7 +747,7 @@ describe("syncGithubConnection", () => {
     prismaMock.users.findUnique.mockResolvedValue({
       github_installation_id: "123456",
     });
-    githubMock.fetchCommitsSince.mockRejectedValue(new Error("boom"));
+    githubMock.fetchCommits.mockRejectedValue(new Error("boom"));
 
     await expect(
       syncGithubConnection(USER_ID, PROJECT_ID),
