@@ -13,6 +13,8 @@ const credentials = {
   password: "password123",
   full_name: "Ada Dev",
   username: "adadev",
+  bio: "Building small things.",
+  profile_picture_url: "https://example.com/avatars/ada.png",
 };
 
 function cookiesOf(response: Response): NextResponse {
@@ -37,6 +39,8 @@ describe("POST /api/auth/signup", () => {
         email: credentials.email,
         full_name: credentials.full_name,
         username: credentials.username,
+        bio: credentials.bio,
+        profile_picture_url: credentials.profile_picture_url,
       },
       access_token: expect.any(String),
       refresh_token: expect.any(String),
@@ -47,6 +51,8 @@ describe("POST /api/auth/signup", () => {
     });
     expect(user).not.toBeNull();
     expect(user?.password_hash).not.toBe(credentials.password);
+    expect(user?.bio).toBe(credentials.bio);
+    expect(user?.profile_picture_url).toBe(credentials.profile_picture_url);
 
     const tokens = await prisma.refresh_tokens.findMany({
       where: { id_user: user?.id },
@@ -161,6 +167,24 @@ describe("GET /api/auth/me", () => {
       email: user.email,
       full_name: "Ada Dev",
       username: "adadev",
+      bio: null,
+      profile_picture_url: null,
+    });
+  });
+
+  it("returns the bio and profile picture when set", async () => {
+    const user = await registerUser({
+      bio: "Building small things.",
+      profile_picture_url: "https://example.com/avatars/ada.png",
+    });
+
+    const response = await me(getRequest("/api/auth/me", user.accessCookie));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      id: user.id,
+      bio: "Building small things.",
+      profile_picture_url: "https://example.com/avatars/ada.png",
     });
   });
 

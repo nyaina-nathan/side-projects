@@ -44,6 +44,8 @@ const baseUser = {
   email: "dev@example.com",
   full_name: "Ada Dev",
   username: "adadev",
+  bio: "Building small things.",
+  profile_picture_url: "https://example.com/avatars/ada.png",
   password_hash: "hashed-password",
   created_at: new Date("2026-01-01T00:00:00.000Z"),
   updated_at: new Date("2026-01-01T00:00:00.000Z"),
@@ -54,6 +56,8 @@ const signupInput = {
   password: "password123",
   full_name: "Ada Dev",
   username: "adadev",
+  bio: "Building small things.",
+  profile_picture_url: "https://example.com/avatars/ada.png",
 };
 
 function createKnownError(code: string) {
@@ -115,6 +119,8 @@ describe("signup", () => {
         password_hash: "hashed-password",
         full_name: "Ada Dev",
         username: "adadev",
+        bio: "Building small things.",
+        profile_picture_url: "https://example.com/avatars/ada.png",
       },
     });
     expect(authMock.signAccessToken).toHaveBeenCalledWith({
@@ -128,6 +134,8 @@ describe("signup", () => {
         email: "dev@example.com",
         full_name: "Ada Dev",
         username: "adadev",
+        bio: "Building small things.",
+        profile_picture_url: "https://example.com/avatars/ada.png",
         created_at: "2026-01-01T00:00:00.000Z",
       },
       access_token: "access-token",
@@ -311,6 +319,8 @@ describe("getUserProfile", () => {
       email: "dev@example.com",
       full_name: "Ada Dev",
       username: "adadev",
+      bio: "Building small things.",
+      profile_picture_url: "https://example.com/avatars/ada.png",
     });
   });
 
@@ -338,7 +348,30 @@ describe("validateSignup", () => {
       password: "password123",
       full_name: "Ada",
       username: "ada",
+      bio: null,
+      profile_picture_url: null,
     });
+  });
+
+  it("accepts an optional bio and profile picture URL", () => {
+    expect(
+      validateSignup({
+        ...signupInput,
+        profile_picture_url: " https://example.com/avatars/ada.png ",
+      }),
+    ).toEqual({
+      ...signupInput,
+      profile_picture_url: "https://example.com/avatars/ada.png",
+    });
+  });
+
+  it("throws 422 for an invalid profile picture URL", () => {
+    const error = getError(() =>
+      validateSignup({ ...signupInput, profile_picture_url: "not-a-url" }),
+    );
+
+    expect(error.message).toContain("Invalid fields:");
+    expect(error.message).toContain("profile_picture_url");
   });
 
   it("throws 422 for a missing body", () => {

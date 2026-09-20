@@ -60,6 +60,8 @@ export async function registerUser(
     password: string;
     full_name: string;
     username: string;
+    bio: string | null;
+    profile_picture_url: string | null;
   }> = {},
 ): Promise<TestUser> {
   const email = overrides.email ?? `user-${crypto.randomUUID()}@example.com`;

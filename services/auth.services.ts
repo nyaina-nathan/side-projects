@@ -25,6 +25,8 @@ type AuthUser = {
   email: string;
   full_name: string | null;
   username: string | null;
+  bio: string | null;
+  profile_picture_url: string | null;
   created_at: Date;
 };
 
@@ -34,6 +36,8 @@ function toUser(user: AuthUser): User {
     email: user.email,
     full_name: user.full_name,
     username: user.username,
+    bio: user.bio,
+    profile_picture_url: user.profile_picture_url,
     created_at: user.created_at.toISOString(),
   };
 }
@@ -44,6 +48,8 @@ function toUserProfile(user: AuthUser): UserProfile {
     email: user.email,
     full_name: user.full_name,
     username: user.username,
+    bio: user.bio,
+    profile_picture_url: user.profile_picture_url,
   };
 }
 
@@ -104,6 +110,8 @@ export async function signup(input: SignupInput): Promise<AuthResponse> {
         password_hash,
         full_name: input.full_name,
         username: input.username,
+        bio: input.bio,
+        profile_picture_url: input.profile_picture_url,
       },
     });
   } catch (error) {
