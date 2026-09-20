@@ -144,8 +144,8 @@ paths:
         least one must be provided. `full_name` and `username` are trimmed. The
         `username` must not already belong to another user (case-insensitive),
         otherwise the request fails with `409`. Omitting a field leaves it
-        unchanged; passing `null` (or an empty string for `bio` /
-        `profile_picture_url`) clears it.
+        unchanged. `bio` and `profile_picture_url` can be cleared: an empty
+        string is stored as-is and `null` is stored as `NULL`.
       security:
         - apiKeyAuth: []
       requestBody:
@@ -1009,8 +1009,12 @@ components:
         bio:
           type: [string, 'null']
         profile_picture_url:
-          type: [string, 'null']
-          format: uri
+          anyOf:
+            - type: string
+              format: uri
+            - type: string
+              enum: ['']
+            - type: 'null'
 
     LoginRequest:
       type: object

@@ -107,7 +107,7 @@ Auth required — reads the `access_token` cookie. Partially updates the authent
 }
 ```
 
-`full_name` and `username` are trimmed before use. If another user already has the requested `username` (case-insensitive), the request fails with `409`. Omitting a field leaves it unchanged; passing `null` (or an empty string for `bio`/`profile_picture_url`) clears it.
+`full_name` and `username` are trimmed before use and must be non-empty. If another user already has the requested `username` (case-insensitive), the request fails with `409`. Omitting a field leaves it unchanged. `bio` and `profile_picture_url` can be cleared: an empty string is stored as-is, and `null` is stored as `NULL`.
 
 **Response `200`** — updated user profile.
 ```json
