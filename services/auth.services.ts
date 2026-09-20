@@ -8,6 +8,7 @@ import {
   signAccessToken,
   verifyPassword,
 } from "@/lib/auth";
+import { deleteImage, extractPublicId } from "@/lib/cloudinary";
 import { AppError, conflict } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import type {
@@ -248,6 +249,22 @@ export async function updateCurrentUser(
     where: { id: userId },
     data,
   });
+
+  if (
+    input.profile_picture_url &&
+    input.profile_picture_url !== user.profile_picture_url &&
+    user.profile_picture_url
+  ) {
+    const publicId = extractPublicId(user.profile_picture_url);
+
+    if (publicId) {
+      try {
+        await deleteImage(publicId);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  }
 
   return toUserProfile(updated);
 }
