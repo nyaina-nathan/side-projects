@@ -49,15 +49,15 @@ export async function generateSummary(
   } finally {
     clearTimeout(timeout);
   }
-
+  
   if (!response.ok) {
     throw summaryError("Summary generation failed");
   }
 
-  const data = (await response.json().catch(() => undefined)) as
-    | ChatCompletionResponse
-    | undefined;
-  const content = data?.choices?.[0]?.message?.content?.trim();
+  const body = await response.json();
+
+
+  const content = body.choices[0].message.content;
 
   if (!content) {
     throw summaryError("Summary generation returned an empty response");

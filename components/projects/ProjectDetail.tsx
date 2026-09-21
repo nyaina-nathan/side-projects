@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CommitHistory } from "@/components/projects/CommitHistory";
-import { RequestSummaryButton } from "@/components/projects/RequestSummaryButton";
 import { StickyNotes } from "@/components/projects/StickyNotes";
+import { SummaryPanel } from "@/components/projects/SummaryPanel";
 import { SyncProjectButton } from "@/components/projects/SyncProjectButton";
 import type { Commit } from "@/types/github.types";
 import type { ProjectPageData } from "@/types/project.types";
@@ -37,31 +37,6 @@ function relativeTime(value: string): string {
 
 function authorLabel(commit: Commit): string {
   return commit.author_name ?? commit.author_username ?? "Unknown author";
-}
-
-function summaryParts(content: string | null) {
-  if (!content) {
-    return { paragraphs: [], nextSteps: [] };
-  }
-
-  const lines = content.split("\n");
-  const nextStepsIndex = lines.findIndex((line) =>
-    /^\s*next steps:?\s*$/i.test(line),
-  );
-
-  const proseLines = nextStepsIndex === -1 ? lines : lines.slice(0, nextStepsIndex);
-  const nextStepLines = nextStepsIndex === -1 ? [] : lines.slice(nextStepsIndex + 1);
-
-  return {
-    paragraphs: proseLines
-      .join("\n")
-      .split(/\n\s*\n/)
-      .map((paragraph) => paragraph.trim())
-      .filter(Boolean),
-    nextSteps: nextStepLines
-      .map((line) => line.replace(/^\s*(?:→|[-*])\s*/, "").trim())
-      .filter(Boolean),
-  };
 }
 
 function Section({
@@ -118,8 +93,6 @@ function CommitList({ commits }: { commits: Commit[] }) {
 }
 
 export function ProjectDetail({ project }: { project: ProjectPageData }) {
-  const summary = summaryParts(project.latest_summary?.content ?? null);
-
   return (
     <main className="mx-auto w-full max-w-[800px] text-[#333]">
       <Link
@@ -146,41 +119,7 @@ export function ProjectDetail({ project }: { project: ProjectPageData }) {
         <CommitList commits={project.commits} />
       </Section>
 
-      <Section
-        title="Summary"
-        action={<RequestSummaryButton projectId={project.id} />}
-      >
-        {project.latest_summary ? (
-          <div className="rounded-md border border-[#ddd] bg-white p-5 text-[15px] leading-[1.8] text-[#444] sm:p-8">
-            {summary.paragraphs.map((paragraph) => (
-              <p key={paragraph} className="mb-4 last:mb-0">
-                {paragraph}
-              </p>
-            ))}
-            {summary.nextSteps.length > 0 ? (
-              <div className="mt-6 border-t border-[#eee] pt-6">
-                <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.5px] text-[#333]">
-                  Next Steps
-                </h3>
-                <ul className="list-none">
-                  {summary.nextSteps.map((step) => (
-                    <li key={step} className="relative mb-2 pl-5 text-sm last:mb-0">
-                      <span className="absolute left-0 text-[#999]" aria-hidden="true">
-                        →
-                      </span>
-                      {step}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <div className="border border-dashed border-[#ddd] bg-[#f9f9f9] px-8 py-8 text-center text-sm text-[#999]">
-            No summary has been generated yet.
-          </div>
-        )}
-      </Section>
+      <SummaryPanel project={project} />
 
       <Section title="Your Note">
         <StickyNotes projectId={project.id} initialNotes={project.sticky_notes} />
