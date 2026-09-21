@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as createProject } from "@/app/api/projects/route";
-import { POST as regenerate } from "@/app/api/projects/[project_id]/summaries/regenerate/route";
+import { POST as generate } from "@/app/api/projects/[project_id]/summaries/generate/route";
+import { POST as prepare } from "@/app/api/projects/[project_id]/summaries/prepare/route";
 import { generateSummary } from "@/lib/openrouter";
 import { prisma } from "@/lib/prisma";
 import { truncateAll } from "./db";
@@ -62,7 +63,11 @@ async function createCommit(
 
 async function createSummary(projectId: string, createdAt: Date) {
   return prisma.summary.create({
-    data: { project_id: projectId, content: "existing summary", created_at: createdAt },
+    data: {
+      project_id: projectId,
+      content: "existing summary",
+      created_at: createdAt,
+    },
   });
 }
 
@@ -74,12 +79,12 @@ beforeEach(async () => {
   );
 });
 
-describe("POST /api/projects/{project_id}/summaries/regenerate", () => {
+describe("POST /api/projects/{project_id}/summaries/prepare", () => {
   it("rejects without a cookie with 401", async () => {
     const id = crypto.randomUUID();
 
-    const response = await regenerate(
-      jsonRequest(`/api/projects/${id}/summaries/regenerate`),
+    const response = await prepare(
+      jsonRequest(`/api/projects/${id}/summaries/prepare`),
       projectParams(id),
     );
 
@@ -92,16 +97,16 @@ describe("POST /api/projects/{project_id}/summaries/regenerate", () => {
     const project = await createProjectFor(owner);
     const unknown = crypto.randomUUID();
 
-    const missing = await regenerate(
-      jsonRequest(`/api/projects/${unknown}/summaries/regenerate`, {
+    const missing = await prepare(
+      jsonRequest(`/api/projects/${unknown}/summaries/prepare`, {
         cookie: owner.accessCookie,
       }),
       projectParams(unknown),
     );
     expect(missing.status).toBe(404);
 
-    const forbidden = await regenerate(
-      jsonRequest(`/api/projects/${project.id}/summaries/regenerate`, {
+    const forbidden = await prepare(
+      jsonRequest(`/api/projects/${project.id}/summaries/prepare`, {
         cookie: intruder.accessCookie,
       }),
       projectParams(project.id),
@@ -113,18 +118,17 @@ describe("POST /api/projects/{project_id}/summaries/regenerate", () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
 
-    const response = await regenerate(
-      jsonRequest(`/api/projects/${project.id}/summaries/regenerate`, {
+    const response = await prepare(
+      jsonRequest(`/api/projects/${project.id}/summaries/prepare`, {
         cookie: user.accessCookie,
       }),
       projectParams(project.id),
     );
 
     expect(response.status).toBe(409);
-    expect(mockGenerateSummary).not.toHaveBeenCalled();
   });
 
-  it("generates and persists a summary on the first run", async () => {
+  it("returns the full context when changes are detected", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
     await createGithubConnection(project.id, user.id);
@@ -135,9 +139,124 @@ describe("POST /api/projects/{project_id}/summaries/regenerate", () => {
       new Date("2026-01-01T00:00:00.000Z"),
     );
 
-    const response = await regenerate(
-      jsonRequest(`/api/projects/${project.id}/summaries/regenerate`, {
+    const response = await prepare(
+      jsonRequest(`/api/projects/${project.id}/summaries/prepare`, {
         cookie: user.accessCookie,
+      }),
+      projectParams(project.id),
+    );
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      changed: true;
+      context: {
+        project: { title: string };
+        diffs: string;
+        commits: { sha: string }[];
+      };
+    };
+    expect(body.changed).toBe(true);
+    expect(body.context.project.title).toBe("My project");
+    expect(body.context.diffs).toContain("diff --git a/x b/x");
+    expect(body.context.commits).toHaveLength(1);
+  });
+
+  it("returns the cached summary when nothing changed", async () => {
+    const user = await registerUser();
+    const project = await createProjectFor(user);
+    await createGithubConnection(project.id, user.id);
+    await createCommit(
+      project.id,
+      "a".repeat(40),
+      new Date("2026-01-01T00:00:00.000Z"),
+      new Date("2026-01-01T00:00:00.000Z"),
+    );
+    const existing = await createSummary(
+      project.id,
+      new Date("2026-02-01T00:00:00.000Z"),
+    );
+
+    const response = await prepare(
+      jsonRequest(`/api/projects/${project.id}/summaries/prepare`, {
+        cookie: user.accessCookie,
+      }),
+      projectParams(project.id),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      changed: false,
+      summary: { id: existing.id, content: "existing summary" },
+    });
+  });
+});
+
+describe("POST /api/projects/{project_id}/summaries/generate", () => {
+  it("rejects without a cookie with 401", async () => {
+    const id = crypto.randomUUID();
+
+    const response = await generate(
+      jsonRequest(`/api/projects/${id}/summaries/generate`, {
+        body: { context: {} },
+      }),
+      projectParams(id),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it("returns 404 for an unknown project and 403 for another user's", async () => {
+    const owner = await registerUser();
+    const intruder = await registerUser();
+    const project = await createProjectFor(owner);
+    const unknown = crypto.randomUUID();
+
+    const missing = await generate(
+      jsonRequest(`/api/projects/${unknown}/summaries/generate`, {
+        cookie: owner.accessCookie,
+        body: { context: {} },
+      }),
+      projectParams(unknown),
+    );
+    expect(missing.status).toBe(404);
+
+    const forbidden = await generate(
+      jsonRequest(`/api/projects/${project.id}/summaries/generate`, {
+        cookie: intruder.accessCookie,
+        body: { context: {} },
+      }),
+      projectParams(project.id),
+    );
+    expect(forbidden.status).toBe(403);
+  });
+
+  it("generates and persists a summary from a prepared context", async () => {
+    const user = await registerUser();
+    const project = await createProjectFor(user);
+    await createGithubConnection(project.id, user.id);
+    await createCommit(
+      project.id,
+      "a".repeat(40),
+      new Date("2026-01-01T00:00:00.000Z"),
+      new Date("2026-01-01T00:00:00.000Z"),
+    );
+
+    const prepareResponse = await prepare(
+      jsonRequest(`/api/projects/${project.id}/summaries/prepare`, {
+        cookie: user.accessCookie,
+      }),
+      projectParams(project.id),
+    );
+
+    const { context } = (await prepareResponse.json()) as {
+      changed: true;
+      context: Record<string, unknown>;
+    };
+
+    const response = await generate(
+      jsonRequest(`/api/projects/${project.id}/summaries/generate`, {
+        cookie: user.accessCookie,
+        body: context,
       }),
       projectParams(project.id),
     );
@@ -157,36 +276,6 @@ describe("POST /api/projects/{project_id}/summaries/regenerate", () => {
     expect(stored).toHaveLength(1);
   });
 
-  it("returns the cached summary when nothing changed", async () => {
-    const user = await registerUser();
-    const project = await createProjectFor(user);
-    await createGithubConnection(project.id, user.id);
-    await createCommit(
-      project.id,
-      "a".repeat(40),
-      new Date("2026-01-01T00:00:00.000Z"),
-      new Date("2026-01-01T00:00:00.000Z"),
-    );
-    const existing = await createSummary(
-      project.id,
-      new Date("2026-02-01T00:00:00.000Z"),
-    );
-
-    const response = await regenerate(
-      jsonRequest(`/api/projects/${project.id}/summaries/regenerate`, {
-        cookie: user.accessCookie,
-      }),
-      projectParams(project.id),
-    );
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
-      regenerated: false,
-      summary: { id: existing.id, content: "existing summary" },
-    });
-    expect(mockGenerateSummary).not.toHaveBeenCalled();
-  });
-
   it("regenerates when a new commit was synced after the last summary", async () => {
     const user = await registerUser();
     const project = await createProjectFor(user);
@@ -199,9 +288,22 @@ describe("POST /api/projects/{project_id}/summaries/regenerate", () => {
       new Date("2026-02-02T00:00:00.000Z"),
     );
 
-    const response = await regenerate(
-      jsonRequest(`/api/projects/${project.id}/summaries/regenerate`, {
+    const prepareResponse = await prepare(
+      jsonRequest(`/api/projects/${project.id}/summaries/prepare`, {
         cookie: user.accessCookie,
+      }),
+      projectParams(project.id),
+    );
+
+    const { context } = (await prepareResponse.json()) as {
+      changed: true;
+      context: Record<string, unknown>;
+    };
+
+    const response = await generate(
+      jsonRequest(`/api/projects/${project.id}/summaries/generate`, {
+        cookie: user.accessCookie,
+        body: context,
       }),
       projectParams(project.id),
     );
@@ -230,9 +332,22 @@ describe("POST /api/projects/{project_id}/summaries/regenerate", () => {
       },
     });
 
-    const response = await regenerate(
-      jsonRequest(`/api/projects/${project.id}/summaries/regenerate`, {
+    const prepareResponse = await prepare(
+      jsonRequest(`/api/projects/${project.id}/summaries/prepare`, {
         cookie: user.accessCookie,
+      }),
+      projectParams(project.id),
+    );
+
+    const { context } = (await prepareResponse.json()) as {
+      changed: true;
+      context: Record<string, unknown>;
+    };
+
+    const response = await generate(
+      jsonRequest(`/api/projects/${project.id}/summaries/generate`, {
+        cookie: user.accessCookie,
+        body: context,
       }),
       projectParams(project.id),
     );
@@ -248,9 +363,18 @@ describe("POST /api/projects/{project_id}/summaries/regenerate", () => {
     await createGithubConnection(project.id, user.id);
     mockGenerateSummary.mockRejectedValue(new Error("openrouter down"));
 
-    const response = await regenerate(
-      jsonRequest(`/api/projects/${project.id}/summaries/regenerate`, {
+    const response = await generate(
+      jsonRequest(`/api/projects/${project.id}/summaries/generate`, {
         cookie: user.accessCookie,
+        body: {
+          project: { title: "My project", description: null },
+          repo: { owner: "adadev", name: "myproject", branch: "main" },
+          commits: [],
+          diffs: "",
+          readme: null,
+          manifest: null,
+          note: null,
+        },
       }),
       projectParams(project.id),
     );

@@ -2,8 +2,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/current-user";
 import { withErrorHandling } from "@/lib/handler";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { regenerateSummary } from "@/services/summary.services";
+import { generateSummaryFromContext } from "@/services/summary.services";
+import { findOwnedProject } from "@/services/project.services";
 import { validateProjectId } from "@/validators/project.validators";
+import { validateSummaryPromptContext } from "@/validators/summary.validators";
 
 type RouteParams = { params: Promise<{ project_id: string }> };
 
@@ -20,11 +22,22 @@ export const POST = withErrorHandling(
   async (request: NextRequest, { params }: RouteParams) => {
     const userId = await getCurrentUserId(request);
     const projectId = validateProjectId((await params).project_id);
-    checkRateLimit(`summary-regenerate:${userId}:${projectId}`, {
+
+    checkRateLimit(`summary-generate:${userId}:${projectId}`, {
       windowMs: DAY_MS,
       maxRequests: dailyLimit(),
     });
-    const result = await regenerateSummary(userId, projectId);
+
+    await findOwnedProject(userId, projectId);
+
+    const body = await request.json();
+    const context = validateSummaryPromptContext(body);
+
+    const result = await generateSummaryFromContext(
+      userId,
+      projectId,
+      context,
+    );
 
     return NextResponse.json(result);
   },

@@ -5,10 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { findOwnedProject } from "@/services/project.services";
 import type {
   ListSummariesInput,
+  PrepareSummaryResult,
   RegenerateResult,
   Summary,
   SummaryList,
   SummaryMessage,
+  SummaryPromptContext,
 } from "@/types/summary.types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,24 +27,6 @@ type SummaryRecord = {
   id: string;
   content: string;
   created_at: Date;
-};
-
-type StreakCommit = {
-  sha: string;
-  message: string;
-  author_name: string | null;
-  author_username: string | null;
-  authored_at: Date;
-};
-
-export type SummaryPromptContext = {
-  project: { title: string; description: string | null };
-  repo: { owner: string; name: string; branch: string };
-  commits: StreakCommit[];
-  diffs: string;
-  readme: string | null;
-  manifest: string | null;
-  note: string | null;
 };
 
 export function toSummary(record: SummaryRecord): Summary {
@@ -181,7 +165,10 @@ function truncate(value: string | null, maxLength: number): string | null {
   return value.length > maxLength ? `${value.slice(0, maxLength)}\n…` : value;
 }
 
-function authorLabel(commit: StreakCommit): string {
+function authorLabel(commit: {
+  author_name: string | null;
+  author_username: string | null;
+}): string {
   return commit.author_name ?? commit.author_username ?? "Unknown";
 }
 
@@ -195,7 +182,7 @@ export function buildSummaryPrompt(
       ? commits
           .map(
             (commit) =>
-              `- ${commit.sha.slice(0, 7)} (${commit.authored_at.toISOString()}) ${authorLabel(commit)}: ${commit.message}`,
+              `- ${commit.sha.slice(0, 7)} (${commit.authored_at}) ${authorLabel(commit)}: ${commit.message}`,
           )
           .join("\n")
       : "No commits have been synced for this project yet.";
@@ -224,7 +211,7 @@ export function buildSummaryPrompt(
     "Start with 2 to 3 short paragraphs that explain where the project is, what was being worked on in the most recent session, and any loose ends or risks, referencing concrete files or features from the changes.",
     'Then output a line containing exactly "Next Steps" followed by 3 to 5 bullet points, each starting with "- ".',
     "Use plain text only: no markdown headings, no code fences, no bold markers.",
-    "Address the developer directly as \"you\".",
+    'Address the developer directly as "you".',
   ].join(" ");
 
   return [
@@ -240,10 +227,10 @@ export function buildSummaryPrompt(
   ];
 }
 
-export async function regenerateSummary(
+export async function prepareSummaryContext(
   userId: string,
   projectId: string,
-): Promise<RegenerateResult> {
+): Promise<PrepareSummaryResult> {
   const project = await findOwnedProject(userId, projectId);
 
   const connection = await prisma.github_connections.findUnique({
@@ -291,7 +278,7 @@ export async function regenerateSummary(
     (note !== null && note.updated_at > latestSummary.created_at);
 
   if (latestSummary && !changed) {
-    return { regenerated: false, summary: toSummary(latestSummary) };
+    return { changed: false, summary: toSummary(latestSummary) };
   }
 
   const activeStreak = groupIntoStreaks(commits)[0] ?? [];
@@ -316,24 +303,55 @@ export async function regenerateSummary(
     ).catch(() => null),
   ]);
 
-  const messages = buildSummaryPrompt({
-    project: { title: project.title, description: project.description },
-    repo: {
-      owner: connection.repo_owner,
-      name: connection.repo_name,
-      branch: connection.default_branch,
+  return {
+    changed: true,
+    context: {
+      project: { title: project.title, description: project.description },
+      repo: {
+        owner: connection.repo_owner,
+        name: connection.repo_name,
+        branch: connection.default_branch,
+      },
+      commits: activeStreak.map((commit) => ({
+        sha: commit.sha,
+        message: commit.message,
+        author_name: commit.author_name,
+        author_username: commit.author_username,
+        authored_at: commit.authored_at.toISOString(),
+      })),
+      diffs,
+      readme,
+      manifest,
+      note: note?.content ?? null,
     },
-    commits: activeStreak,
-    diffs,
-    readme,
-    manifest,
-    note: note?.content ?? null,
-  });
+  };
+}
 
+export async function generateSummaryFromContext(
+  userId: string,
+  projectId: string,
+  context: SummaryPromptContext,
+): Promise<RegenerateResult> {
+  await findOwnedProject(userId, projectId);
+
+  const messages = buildSummaryPrompt(context);
   const content = await generateSummary(messages);
   const created = await prisma.summary.create({
     data: { project_id: projectId, content },
   });
 
   return { regenerated: true, summary: toSummary(created) };
+}
+
+export async function regenerateSummary(
+  userId: string,
+  projectId: string,
+): Promise<RegenerateResult> {
+  const prepared = await prepareSummaryContext(userId, projectId);
+
+  if (!prepared.changed) {
+    return { regenerated: false, summary: prepared.summary };
+  }
+
+  return generateSummaryFromContext(userId, projectId, prepared.context);
 }
