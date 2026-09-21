@@ -274,7 +274,15 @@ describe("buildSummaryPrompt", () => {
   const context = {
     project: { title: "My project", description: "a side project" },
     repo: { owner: "adadev", name: "myproject", branch: "main" },
-    commits: [makeCommit("a", "2026-01-03T00:00:00Z", "2026-01-03T00:00:00Z", "Fix retry")],
+    commits: [
+      {
+        sha: "a".repeat(40),
+        message: "Fix retry",
+        author_name: "Ada Dev",
+        author_username: "adadev",
+        authored_at: "2026-01-03T00:00:00Z",
+      },
+    ],
     diffs: "diff --git a/x b/x",
     readme: "# Readme",
     manifest: '{"name":"myproject"}',
