@@ -83,6 +83,34 @@ describe("proxy", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("allows unauthenticated users to access the landing page", async () => {
+    const response = await proxy(request("/"));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects authenticated users from the landing page to home", async () => {
+    verifyAccessTokenMock.mockResolvedValue(USER);
+
+    const response = await proxy(request("/", "access_token=valid"));
+
+    expect(response.status).toBe(307);
+    expect(redirectPath(response)).toBe("/home");
+  });
+
+  it.each([
+    "/dashboard.png",
+    "/notes.png",
+    "/summary.png",
+    "/github.png",
+  ])("allows unauthenticated users to access public image %s", async (path) => {
+    const response = await proxy(request(path));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("refreshes the session and forwards the new cookies upstream", async () => {
     const fetchMock = vi.mocked(fetch);
     fetchMock.mockResolvedValue(
