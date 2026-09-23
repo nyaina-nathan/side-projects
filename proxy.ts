@@ -2,6 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccessToken } from "@/lib/tokens";
 
 const AUTH_ROUTES = new Set(["/login", "/register"]);
+const PUBLIC_ROUTES = new Set([
+  "/",
+  "/dashboard.png",
+  "/notes.png",
+  "/summary.png",
+  "/github.png",
+]);
 const ACCESS_TOKEN_COOKIE = "access_token";
 const REFRESH_TOKEN_COOKIE = "refresh_token";
 const REFRESH_ENDPOINT = "/api/auth/refresh";
@@ -10,6 +17,10 @@ const HOME_ROUTE = "/home";
 
 function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTES.has(pathname);
+}
+
+function isPublicRoute(pathname: string): boolean {
+  return PUBLIC_ROUTES.has(pathname);
 }
 
 function appendSetCookies(response: NextResponse, setCookies: string[]): void {
@@ -88,9 +99,16 @@ async function refreshSession(
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const authRoute = isAuthRoute(pathname);
+  const publicRoute = isPublicRoute(pathname);
 
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   const payload = accessToken ? await verifyAccessToken(accessToken) : null;
+
+  if (publicRoute) {
+    return payload
+      ? redirectWithCookies(request, HOME_ROUTE)
+      : NextResponse.next();
+  }
 
   if (payload) {
     return authRoute

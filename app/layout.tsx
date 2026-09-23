@@ -16,7 +16,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${jetbrainsMono.variable} ${limelight.variable} font-mono`}
+      className={`h-full scroll-smooth antialiased ${jetbrainsMono.variable} ${limelight.variable} font-mono`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

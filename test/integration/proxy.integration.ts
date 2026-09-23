@@ -91,6 +91,32 @@ describe("proxy integration", () => {
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("allows an unauthenticated user to access the landing page", async () => {
+    const response = await proxy(request("/"));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("redirects an authenticated user from the landing page to home", async () => {
+    const user = await registerUser();
+
+    const response = await proxy(request("/", user.accessCookie));
+
+    expect(response.status).toBe(307);
+    expect(redirectPath(response)).toBe("/home");
+  });
+
+  it.each([
+    "/dashboard.png",
+    "/notes.png",
+    "/summary.png",
+    "/github.png",
+  ])("allows an unauthenticated user to access public image %s", async (path) => {
+    const response = await proxy(request(path));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("refreshes an expired access token through the real refresh route", async () => {
     const user = await registerUser();
     const expiredToken = await expiredAccessToken(user.id, user.email);
