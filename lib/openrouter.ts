@@ -1,13 +1,9 @@
 import { AppError } from "@/lib/errors";
 import type { SummaryMessage } from "@/types/summary.types";
+import { OpenRouter } from "@openrouter/sdk";
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "anthropic/claude-haiku-4.5";
 const REQUEST_TIMEOUT_MS = 55_000;
 
-type ChatCompletionResponse = {
-  choices?: { message?: { content?: string | null } }[];
-};
 
 function summaryError(message: string): AppError {
   return new AppError("Internal Server Error", 500, message, "summaries");
@@ -25,43 +21,43 @@ export async function generateSummary(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  let response: Response;
+  let response;
 
   try {
-    response = await fetch(OPENROUTER_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": process.env.APP_BASE_URL || "http://localhost:3000",
-        "X-OpenRouter-Title": "Side Projects",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || DEFAULT_MODEL,
-        messages,
-        temperature: 0.4,
-        max_completion_tokens: 1200,
-      }),
-      signal: controller.signal,
+
+    const client = new OpenRouter({
+      apiKey
     });
-  } catch {
+
+    response = await client.chat.send({
+      chatRequest: {
+        model: process.env.OPENROUTER_MODEL,
+        messages
+      },
+    });
+
+  } catch(e) {
+    console.error(e)
     throw summaryError("Failed to reach the summary service");
   } finally {
     clearTimeout(timeout);
   }
   
-  if (!response.ok) {
-    throw summaryError("Summary generation failed");
+  if (!("choices" in response)) {
+    throw summaryError("Summary generation returned an empty response");
   }
 
-  const body = await response.json();
-
-
-  const content = body.choices[0].message.content;
+  const content = response.choices?.[0]?.message?.content;
 
   if (!content) {
     throw summaryError("Summary generation returned an empty response");
   }
 
-  return content;
+  if (typeof content === "string") {
+    return content;
+  }
+
+  return content
+    .map((item) => ("text" in item && typeof item.text === "string" ? item.text : ""))
+    .join("");
 }
