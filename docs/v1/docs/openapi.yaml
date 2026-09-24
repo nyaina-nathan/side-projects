@@ -24,7 +24,7 @@ servers:
 
 tags:
   - name: Auth
-    description: Registration, login, token refresh, and the current user.
+    description: Registration, login, token refresh, logout, and the current user.
   - name: Projects
     description: CRUD for the authenticated user's projects.
   - name: Sticky Notes
@@ -113,6 +113,33 @@ paths:
                 $ref: '#/components/schemas/RefreshResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutUser
+      summary: Revoke the current refresh token and clear the auth cookies
+      description: |
+        Reads the `refresh_token` cookie. When the token is present in the
+        `refresh_tokens` table with status `active`, the row is marked
+        `revoked`. Both auth cookies (`access_token` and `refresh_token`) are
+        always cleared. Idempotent: missing, unknown, expired or already
+        revoked tokens do not cause an error.
+      security: []
+      responses:
+        '200':
+          description: The refresh token was revoked (when present and active) and the auth cookies were cleared.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
         '500':
           $ref: '#/components/responses/InternalServerError'
 

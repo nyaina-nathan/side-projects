@@ -195,6 +195,13 @@ export async function refresh(refreshToken: string): Promise<RefreshResult> {
   return { access_token, refresh_token };
 }
 
+export async function logout(refreshToken: string): Promise<void> {
+  await prisma.refresh_tokens.updateMany({
+    where: { value: refreshToken, status: "active" },
+    data: { status: "revoked" },
+  });
+}
+
 export async function getUserProfile(userId: string): Promise<UserProfile> {
   const user = await prisma.users.findUnique({ where: { id: userId } });
 
