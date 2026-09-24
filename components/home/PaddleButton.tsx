@@ -35,6 +35,10 @@ export default function PaddleButton ({ userId, userEmail }: PaddleButtonProps) 
                 customer: {
                     email: userEmail,
                 },
+                settings: {
+                    displayMode: "overlay",
+                    variant: "one-page",
+                },
             });
         } catch (error) {
             console.error("Unable to initialize Paddle checkout", error);
