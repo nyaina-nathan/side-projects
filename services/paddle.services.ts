@@ -4,51 +4,58 @@ import {
   type SubscriptionActivatedEvent,
   type SubscriptionCanceledEvent,
   type SubscriptionCreatedEvent,
+  type SubscriptionNotification,
   type SubscriptionPastDueEvent,
   type SubscriptionPausedEvent,
   type SubscriptionResumedEvent,
   type SubscriptionTrialingEvent,
   type SubscriptionUpdatedEvent,
-  type TransactionCompletedEvent,
 } from "@paddle/paddle-node-sdk";
-import { Prisma } from "@/prisma/generated/client";
 import { prisma } from "@/lib/prisma";
 
-type SubscriptionEvent =
-  | SubscriptionActivatedEvent
-  | SubscriptionCanceledEvent
+type SubscriptionCreateEvent =
   | SubscriptionCreatedEvent
-  | SubscriptionPastDueEvent
+  | SubscriptionActivatedEvent;
+
+type SubscriptionStatusEvent =
   | SubscriptionPausedEvent
-  | SubscriptionResumedEvent
+  | SubscriptionCanceledEvent;
+
+type SubscriptionUpdateEvent =
+  | SubscriptionUpdatedEvent
   | SubscriptionTrialingEvent
-  | SubscriptionUpdatedEvent;
+  | SubscriptionPastDueEvent
+  | SubscriptionResumedEvent;
 
 /**
  * Paddle delivers at-least-once: the same `event.eventId` arrives on every
- * retry. Every handler below is idempotent (upsert keyed on a Paddle id).
+ * retry. Every handler below is idempotent.
  */
 export async function processPaddleEvent(event: EventEntity): Promise<void> {
   switch (event.eventType) {
-    case EventName.TransactionCompleted:
-      return recordTransactionCompleted(event);
-    case EventName.SubscriptionActivated:
-    case EventName.SubscriptionCanceled:
     case EventName.SubscriptionCreated:
-    case EventName.SubscriptionPastDue:
+    case EventName.SubscriptionActivated:
+      return activateSubscription(event);
     case EventName.SubscriptionPaused:
-    case EventName.SubscriptionResumed:
-    case EventName.SubscriptionTrialing:
+    case EventName.SubscriptionCanceled:
+      return setSubscriptionStatus(event);
     case EventName.SubscriptionUpdated:
-      return syncSubscription(event);
+    case EventName.SubscriptionTrialing:
+    case EventName.SubscriptionPastDue:
+    case EventName.SubscriptionResumed:
+      return updateSubscription(event);
     default:
       // Events we don't handle yet are acknowledged without side effects.
       return;
   }
 }
 
-async function recordTransactionCompleted(
-  event: TransactionCompletedEvent,
+/**
+ * A newly created/activated subscription gets a fresh row. Keyed on `user_id`
+ * (unique) so retries and re-subscribes are idempotent.
+ */
+async function activateSubscription(
+  event: SubscriptionCreateEvent,
 ): Promise<void> {
   const userId = readUserId(event.data.customData);
 
@@ -61,66 +68,93 @@ async function recordTransactionCompleted(
     return;
   }
 
-  await prisma.payment_events.upsert({
-    where: { paddle_event_id: event.eventId },
-    update: {},
+  const state = subscriptionState(event.data);
+
+  await prisma.user_subscriptions.upsert({
+    where: { user_id: userId },
+    update: {
+      paddle_subscription_id: event.data.id,
+      ...state,
+    },
     create: {
       user_id: userId,
-      paddle_event_id: event.eventId,
-      event_type: event.eventType,
-      paddle_response: toJson(event.data),
+      paddle_subscription_id: event.data.id,
+      ...state,
     },
   });
 }
 
-async function syncSubscription(event: SubscriptionEvent): Promise<void> {
-  const data = event.data;
-  const userId = readUserId(data.customData);
+/**
+ * Pausing or canceling flips the stored status. The subscription row should
+ * already exist from its create/activate event.
+ */
+async function setSubscriptionStatus(
+  event: SubscriptionStatusEvent,
+): Promise<void> {
+  const status =
+    event.eventType === EventName.SubscriptionCanceled ? "canceled" : "paused";
 
-  const now = new Date();
-  const currentPeriodStart = data.currentBillingPeriod?.startsAt
-    ? new Date(data.currentBillingPeriod.startsAt)
-    : null;
-  const currentPeriodEnd = data.currentBillingPeriod?.endsAt
-    ? new Date(data.currentBillingPeriod.endsAt)
-    : null;
-  // A pending cancel keeps status "active" until the period ends; the
-  // scheduled change is what signals "will not renew".
-  const cancelAtPeriodEnd = data.scheduledChange?.action === "cancel";
+  const result = await prisma.user_subscriptions.updateMany({
+    where: { paddle_subscription_id: event.data.id },
+    data: {
+      status,
+      cancel_at_period_end: status === "canceled",
+      last_paddle_sync: new Date(),
+      updated_at: new Date(),
+    },
+  });
 
-  const state = {
-    status: data.status,
-    current_period_start: currentPeriodStart,
-    current_period_end: currentPeriodEnd,
-    cancel_at_period_end: cancelAtPeriodEnd,
-    last_paddle_sync: now,
-    updated_at: now,
-  };
+  if (result.count === 0) {
+    console.warn(
+      `Paddle webhook: ${event.eventType} ${event.eventId} matched no subscription row (${event.data.id})`,
+    );
+  }
+}
 
-  if (!userId) {
-    // No custom data: refresh an existing row if we already know this
-    // subscription, otherwise acknowledge without creating anything.
-    await prisma.user_subscriptions.updateMany({
-      where: { paddle_subscription_id: data.id },
-      data: state,
+/**
+ * The billing cycle changed (new period / next payment) or the status moved
+ * (trialing, past_due, resumed). Refresh the row to the latest state.
+ */
+async function updateSubscription(
+  event: SubscriptionUpdateEvent,
+): Promise<void> {
+  const state = subscriptionState(event.data);
+  const userId = readUserId(event.data.customData);
+
+  if (userId) {
+    // Upsert so an `updated` that arrives before `created` still lands.
+    await prisma.user_subscriptions.upsert({
+      where: { user_id: userId },
+      update: {
+        paddle_subscription_id: event.data.id,
+        ...state,
+      },
+      create: {
+        user_id: userId,
+        paddle_subscription_id: event.data.id,
+        ...state,
+      },
     });
     return;
   }
 
-  // One subscription per user (`user_id` is unique), so key the upsert on
-  // `user_id`. This also handles a resubscribe replacing the old sub id.
-  await prisma.user_subscriptions.upsert({
-    where: { user_id: userId },
-    update: {
-      paddle_subscription_id: data.id,
-      ...state,
-    },
-    create: {
-      user_id: userId,
-      paddle_subscription_id: data.id,
-      ...state,
-    },
+  await prisma.user_subscriptions.updateMany({
+    where: { paddle_subscription_id: event.data.id },
+    data: state,
   });
+}
+
+function subscriptionState(data: SubscriptionNotification) {
+  return {
+    status: data.status,
+    current_period_start: toDate(data.currentBillingPeriod?.startsAt),
+    current_period_end: toDate(data.currentBillingPeriod?.endsAt),
+    // A pending cancel keeps status "active" until the period ends; the
+    // scheduled change is what signals "will not renew".
+    cancel_at_period_end: data.scheduledChange?.action === "cancel",
+    last_paddle_sync: new Date(),
+    updated_at: new Date(),
+  };
 }
 
 function readUserId(
@@ -130,8 +164,6 @@ function readUserId(
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-function toJson(value: unknown): Prisma.InputJsonValue {
-  // SDK entities are class instances; round-trip to a plain JSON value that
-  // Prisma can persist in a Json column.
-  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+function toDate(value: string | null | undefined): Date | null {
+  return value ? new Date(value) : null;
 }
