@@ -65,7 +65,6 @@ export function ManageSubscriptionButton({
         settings: {
           displayMode: "overlay",
           variant: "one-page",
-          successUrl: "http://localhost:3000/settings",
         },
       });
     } catch (caught) {
