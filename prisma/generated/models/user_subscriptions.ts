@@ -28,7 +28,8 @@ export type User_subscriptionsMinAggregateOutputType = {
   id: string | null
   user_id: string | null
   paddle_subscription_id: string | null
-  status: string | null
+  status: $Enums.SubscriptionState | null
+  state: $Enums.SubscriptionState | null
   current_period_start: Date | null
   current_period_end: Date | null
   cancel_at_period_end: boolean | null
@@ -41,7 +42,8 @@ export type User_subscriptionsMaxAggregateOutputType = {
   id: string | null
   user_id: string | null
   paddle_subscription_id: string | null
-  status: string | null
+  status: $Enums.SubscriptionState | null
+  state: $Enums.SubscriptionState | null
   current_period_start: Date | null
   current_period_end: Date | null
   cancel_at_period_end: boolean | null
@@ -55,6 +57,7 @@ export type User_subscriptionsCountAggregateOutputType = {
   user_id: number
   paddle_subscription_id: number
   status: number
+  state: number
   current_period_start: number
   current_period_end: number
   cancel_at_period_end: number
@@ -70,6 +73,7 @@ export type User_subscriptionsMinAggregateInputType = {
   user_id?: true
   paddle_subscription_id?: true
   status?: true
+  state?: true
   current_period_start?: true
   current_period_end?: true
   cancel_at_period_end?: true
@@ -83,6 +87,7 @@ export type User_subscriptionsMaxAggregateInputType = {
   user_id?: true
   paddle_subscription_id?: true
   status?: true
+  state?: true
   current_period_start?: true
   current_period_end?: true
   cancel_at_period_end?: true
@@ -96,6 +101,7 @@ export type User_subscriptionsCountAggregateInputType = {
   user_id?: true
   paddle_subscription_id?: true
   status?: true
+  state?: true
   current_period_start?: true
   current_period_end?: true
   cancel_at_period_end?: true
@@ -181,7 +187,8 @@ export type User_subscriptionsGroupByOutputType = {
   id: string
   user_id: string
   paddle_subscription_id: string
-  status: string
+  status: $Enums.SubscriptionState
+  state: $Enums.SubscriptionState
   current_period_start: Date | null
   current_period_end: Date | null
   cancel_at_period_end: boolean | null
@@ -215,7 +222,8 @@ export type user_subscriptionsWhereInput = {
   id?: Prisma.UuidFilter<"user_subscriptions"> | string
   user_id?: Prisma.UuidFilter<"user_subscriptions"> | string
   paddle_subscription_id?: Prisma.StringFilter<"user_subscriptions"> | string
-  status?: Prisma.StringFilter<"user_subscriptions"> | string
+  status?: Prisma.EnumSubscriptionStateFilter<"user_subscriptions"> | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateFilter<"user_subscriptions"> | $Enums.SubscriptionState
   current_period_start?: Prisma.DateTimeNullableFilter<"user_subscriptions"> | Date | string | null
   current_period_end?: Prisma.DateTimeNullableFilter<"user_subscriptions"> | Date | string | null
   cancel_at_period_end?: Prisma.BoolNullableFilter<"user_subscriptions"> | boolean | null
@@ -230,6 +238,7 @@ export type user_subscriptionsOrderByWithRelationInput = {
   user_id?: Prisma.SortOrder
   paddle_subscription_id?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  state?: Prisma.SortOrder
   current_period_start?: Prisma.SortOrderInput | Prisma.SortOrder
   current_period_end?: Prisma.SortOrderInput | Prisma.SortOrder
   cancel_at_period_end?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -246,7 +255,8 @@ export type user_subscriptionsWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.user_subscriptionsWhereInput | Prisma.user_subscriptionsWhereInput[]
   OR?: Prisma.user_subscriptionsWhereInput[]
   NOT?: Prisma.user_subscriptionsWhereInput | Prisma.user_subscriptionsWhereInput[]
-  status?: Prisma.StringFilter<"user_subscriptions"> | string
+  status?: Prisma.EnumSubscriptionStateFilter<"user_subscriptions"> | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateFilter<"user_subscriptions"> | $Enums.SubscriptionState
   current_period_start?: Prisma.DateTimeNullableFilter<"user_subscriptions"> | Date | string | null
   current_period_end?: Prisma.DateTimeNullableFilter<"user_subscriptions"> | Date | string | null
   cancel_at_period_end?: Prisma.BoolNullableFilter<"user_subscriptions"> | boolean | null
@@ -261,6 +271,7 @@ export type user_subscriptionsOrderByWithAggregationInput = {
   user_id?: Prisma.SortOrder
   paddle_subscription_id?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  state?: Prisma.SortOrder
   current_period_start?: Prisma.SortOrderInput | Prisma.SortOrder
   current_period_end?: Prisma.SortOrderInput | Prisma.SortOrder
   cancel_at_period_end?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -279,7 +290,8 @@ export type user_subscriptionsScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"user_subscriptions"> | string
   user_id?: Prisma.UuidWithAggregatesFilter<"user_subscriptions"> | string
   paddle_subscription_id?: Prisma.StringWithAggregatesFilter<"user_subscriptions"> | string
-  status?: Prisma.StringWithAggregatesFilter<"user_subscriptions"> | string
+  status?: Prisma.EnumSubscriptionStateWithAggregatesFilter<"user_subscriptions"> | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateWithAggregatesFilter<"user_subscriptions"> | $Enums.SubscriptionState
   current_period_start?: Prisma.DateTimeNullableWithAggregatesFilter<"user_subscriptions"> | Date | string | null
   current_period_end?: Prisma.DateTimeNullableWithAggregatesFilter<"user_subscriptions"> | Date | string | null
   cancel_at_period_end?: Prisma.BoolNullableWithAggregatesFilter<"user_subscriptions"> | boolean | null
@@ -291,7 +303,8 @@ export type user_subscriptionsScalarWhereWithAggregatesInput = {
 export type user_subscriptionsCreateInput = {
   id?: string
   paddle_subscription_id: string
-  status: string
+  status: $Enums.SubscriptionState
+  state?: $Enums.SubscriptionState
   current_period_start?: Date | string | null
   current_period_end?: Date | string | null
   cancel_at_period_end?: boolean | null
@@ -305,7 +318,8 @@ export type user_subscriptionsUncheckedCreateInput = {
   id?: string
   user_id: string
   paddle_subscription_id: string
-  status: string
+  status: $Enums.SubscriptionState
+  state?: $Enums.SubscriptionState
   current_period_start?: Date | string | null
   current_period_end?: Date | string | null
   cancel_at_period_end?: boolean | null
@@ -317,7 +331,8 @@ export type user_subscriptionsUncheckedCreateInput = {
 export type user_subscriptionsUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   paddle_subscription_id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
   current_period_start?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   current_period_end?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancel_at_period_end?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -331,7 +346,8 @@ export type user_subscriptionsUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
   paddle_subscription_id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
   current_period_start?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   current_period_end?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancel_at_period_end?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -344,7 +360,8 @@ export type user_subscriptionsCreateManyInput = {
   id?: string
   user_id: string
   paddle_subscription_id: string
-  status: string
+  status: $Enums.SubscriptionState
+  state?: $Enums.SubscriptionState
   current_period_start?: Date | string | null
   current_period_end?: Date | string | null
   cancel_at_period_end?: boolean | null
@@ -356,7 +373,8 @@ export type user_subscriptionsCreateManyInput = {
 export type user_subscriptionsUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   paddle_subscription_id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
   current_period_start?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   current_period_end?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancel_at_period_end?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -369,7 +387,8 @@ export type user_subscriptionsUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
   paddle_subscription_id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
   current_period_start?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   current_period_end?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancel_at_period_end?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -388,6 +407,7 @@ export type user_subscriptionsCountOrderByAggregateInput = {
   user_id?: Prisma.SortOrder
   paddle_subscription_id?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  state?: Prisma.SortOrder
   current_period_start?: Prisma.SortOrder
   current_period_end?: Prisma.SortOrder
   cancel_at_period_end?: Prisma.SortOrder
@@ -401,6 +421,7 @@ export type user_subscriptionsMaxOrderByAggregateInput = {
   user_id?: Prisma.SortOrder
   paddle_subscription_id?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  state?: Prisma.SortOrder
   current_period_start?: Prisma.SortOrder
   current_period_end?: Prisma.SortOrder
   cancel_at_period_end?: Prisma.SortOrder
@@ -414,6 +435,7 @@ export type user_subscriptionsMinOrderByAggregateInput = {
   user_id?: Prisma.SortOrder
   paddle_subscription_id?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  state?: Prisma.SortOrder
   current_period_start?: Prisma.SortOrder
   current_period_end?: Prisma.SortOrder
   cancel_at_period_end?: Prisma.SortOrder
@@ -454,6 +476,10 @@ export type user_subscriptionsUncheckedUpdateOneWithoutUsersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.user_subscriptionsUpdateToOneWithWhereWithoutUsersInput, Prisma.user_subscriptionsUpdateWithoutUsersInput>, Prisma.user_subscriptionsUncheckedUpdateWithoutUsersInput>
 }
 
+export type EnumSubscriptionStateFieldUpdateOperationsInput = {
+  set?: $Enums.SubscriptionState
+}
+
 export type NullableBoolFieldUpdateOperationsInput = {
   set?: boolean | null
 }
@@ -461,7 +487,8 @@ export type NullableBoolFieldUpdateOperationsInput = {
 export type user_subscriptionsCreateWithoutUsersInput = {
   id?: string
   paddle_subscription_id: string
-  status: string
+  status: $Enums.SubscriptionState
+  state?: $Enums.SubscriptionState
   current_period_start?: Date | string | null
   current_period_end?: Date | string | null
   cancel_at_period_end?: boolean | null
@@ -473,7 +500,8 @@ export type user_subscriptionsCreateWithoutUsersInput = {
 export type user_subscriptionsUncheckedCreateWithoutUsersInput = {
   id?: string
   paddle_subscription_id: string
-  status: string
+  status: $Enums.SubscriptionState
+  state?: $Enums.SubscriptionState
   current_period_start?: Date | string | null
   current_period_end?: Date | string | null
   cancel_at_period_end?: boolean | null
@@ -501,7 +529,8 @@ export type user_subscriptionsUpdateToOneWithWhereWithoutUsersInput = {
 export type user_subscriptionsUpdateWithoutUsersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   paddle_subscription_id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
   current_period_start?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   current_period_end?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancel_at_period_end?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -513,7 +542,8 @@ export type user_subscriptionsUpdateWithoutUsersInput = {
 export type user_subscriptionsUncheckedUpdateWithoutUsersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   paddle_subscription_id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
+  state?: Prisma.EnumSubscriptionStateFieldUpdateOperationsInput | $Enums.SubscriptionState
   current_period_start?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   current_period_end?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancel_at_period_end?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -529,6 +559,7 @@ export type user_subscriptionsSelect<ExtArgs extends runtime.Types.Extensions.In
   user_id?: boolean
   paddle_subscription_id?: boolean
   status?: boolean
+  state?: boolean
   current_period_start?: boolean
   current_period_end?: boolean
   cancel_at_period_end?: boolean
@@ -543,6 +574,7 @@ export type user_subscriptionsSelectCreateManyAndReturn<ExtArgs extends runtime.
   user_id?: boolean
   paddle_subscription_id?: boolean
   status?: boolean
+  state?: boolean
   current_period_start?: boolean
   current_period_end?: boolean
   cancel_at_period_end?: boolean
@@ -557,6 +589,7 @@ export type user_subscriptionsSelectUpdateManyAndReturn<ExtArgs extends runtime.
   user_id?: boolean
   paddle_subscription_id?: boolean
   status?: boolean
+  state?: boolean
   current_period_start?: boolean
   current_period_end?: boolean
   cancel_at_period_end?: boolean
@@ -571,6 +604,7 @@ export type user_subscriptionsSelectScalar = {
   user_id?: boolean
   paddle_subscription_id?: boolean
   status?: boolean
+  state?: boolean
   current_period_start?: boolean
   current_period_end?: boolean
   cancel_at_period_end?: boolean
@@ -579,7 +613,7 @@ export type user_subscriptionsSelectScalar = {
   updated_at?: boolean
 }
 
-export type user_subscriptionsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "user_id" | "paddle_subscription_id" | "status" | "current_period_start" | "current_period_end" | "cancel_at_period_end" | "last_paddle_sync" | "created_at" | "updated_at", ExtArgs["result"]["user_subscriptions"]>
+export type user_subscriptionsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "user_id" | "paddle_subscription_id" | "status" | "state" | "current_period_start" | "current_period_end" | "cancel_at_period_end" | "last_paddle_sync" | "created_at" | "updated_at", ExtArgs["result"]["user_subscriptions"]>
 export type user_subscriptionsInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
 }
@@ -599,7 +633,15 @@ export type $user_subscriptionsPayload<ExtArgs extends runtime.Types.Extensions.
     id: string
     user_id: string
     paddle_subscription_id: string
-    status: string
+    /**
+     * Raw Paddle lifecycle status mirrored from webhooks.
+     */
+    status: $Enums.SubscriptionState
+    /**
+     * Derived application state. Differs from `status` while a cancellation is
+     * scheduled: Paddle reports `active`, we record `to_be_cancelled`.
+     */
+    state: $Enums.SubscriptionState
     current_period_start: Date | null
     current_period_end: Date | null
     cancel_at_period_end: boolean | null
@@ -1033,7 +1075,8 @@ export interface user_subscriptionsFieldRefs {
   readonly id: Prisma.FieldRef<"user_subscriptions", 'String'>
   readonly user_id: Prisma.FieldRef<"user_subscriptions", 'String'>
   readonly paddle_subscription_id: Prisma.FieldRef<"user_subscriptions", 'String'>
-  readonly status: Prisma.FieldRef<"user_subscriptions", 'String'>
+  readonly status: Prisma.FieldRef<"user_subscriptions", 'SubscriptionState'>
+  readonly state: Prisma.FieldRef<"user_subscriptions", 'SubscriptionState'>
   readonly current_period_start: Prisma.FieldRef<"user_subscriptions", 'DateTime'>
   readonly current_period_end: Prisma.FieldRef<"user_subscriptions", 'DateTime'>
   readonly cancel_at_period_end: Prisma.FieldRef<"user_subscriptions", 'Boolean'>

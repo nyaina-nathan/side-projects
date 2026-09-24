@@ -1240,6 +1240,7 @@ export const User_subscriptionsScalarFieldEnum = {
   user_id: 'user_id',
   paddle_subscription_id: 'paddle_subscription_id',
   status: 'status',
+  state: 'state',
   current_period_start: 'current_period_start',
   current_period_end: 'current_period_end',
   cancel_at_period_end: 'cancel_at_period_end',
@@ -1337,6 +1338,20 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'SubscriptionState'
+ */
+export type EnumSubscriptionStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionState'>
+    
+
+
+/**
+ * Reference to a field of type 'SubscriptionState[]'
+ */
+export type ListEnumSubscriptionStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionState[]'>
     
 
 
