@@ -109,7 +109,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       return;
     }
 
-    router.push("/");
+    router.push("/home");
   }
 
   return (
