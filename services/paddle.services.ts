@@ -12,6 +12,7 @@ import {
   type SubscriptionUpdatedEvent,
 } from "@paddle/paddle-node-sdk";
 import { prisma } from "@/lib/prisma";
+import { SubscriptionState } from "@/prisma/generated/client";
 
 type SubscriptionCreateEvent =
   | SubscriptionCreatedEvent
@@ -92,13 +93,16 @@ async function setSubscriptionStatus(
   event: SubscriptionStatusEvent,
 ): Promise<void> {
   const status =
-    event.eventType === EventName.SubscriptionCanceled ? "canceled" : "paused";
+    event.eventType === EventName.SubscriptionCanceled
+      ? SubscriptionState.canceled
+      : SubscriptionState.paused;
 
   const result = await prisma.user_subscriptions.updateMany({
     where: { paddle_subscription_id: event.data.id },
     data: {
       status,
-      cancel_at_period_end: status === "canceled",
+      state: status,
+      cancel_at_period_end: status === SubscriptionState.canceled,
       last_paddle_sync: new Date(),
       updated_at: new Date(),
     },
@@ -145,8 +149,19 @@ async function updateSubscription(
 }
 
 function subscriptionState(data: SubscriptionNotification) {
+  // Raw Paddle lifecycle status, kept in sync with the vendor.
+  const status = data.status as SubscriptionState;
+  // Derived app state: a pending cancel reads as `to_be_cancelled` even
+  // though Paddle still reports the subscription as `active`.
+  const state =
+    status === SubscriptionState.active &&
+    data.scheduledChange?.action === "cancel"
+      ? SubscriptionState.to_be_cancelled
+      : status;
+
   return {
-    status: data.status,
+    status,
+    state,
     current_period_start: toDate(data.currentBillingPeriod?.startsAt),
     current_period_end: toDate(data.currentBillingPeriod?.endsAt),
     // A pending cancel keeps status "active" until the period ends; the
