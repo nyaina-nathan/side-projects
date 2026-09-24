@@ -144,3 +144,32 @@ CREATE TRIGGER trg_sticky_notes_updated_at
 
 ALTER TABLE users ADD COLUMN bio TEXT;
 ALTER TABLE users ADD COLUMN profile_picture_url TEXT;
+
+-- Single subscription table (no plan lookup needed)
+CREATE TABLE IF NOT EXISTS user_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  paddle_subscription_id VARCHAR UNIQUE NOT NULL,
+  status VARCHAR NOT NULL,  -- 'active', 'paused', 'canceled', 'past_due'
+  current_period_start TIMESTAMP WITH TIME ZONE,
+  current_period_end TIMESTAMP WITH TIME ZONE,
+  cancel_at_period_end BOOLEAN DEFAULT FALSE,
+  last_paddle_sync TIMESTAMP WITH TIME ZONE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Audit trail (optional but useful for debugging failed payments)
+CREATE TABLE IF NOT EXISTS payment_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  paddle_event_id VARCHAR UNIQUE,
+  event_type VARCHAR NOT NULL,  -- 'subscription.created', 'subscription.updated', etc.
+  paddle_response JSONB,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indexes
+CREATE INDEX idx_user_subscriptions_user_id ON user_subscriptions(user_id);
+CREATE INDEX idx_user_subscriptions_status ON user_subscriptions(status);
+CREATE INDEX idx_payment_events_user_id ON payment_events(user_id);
