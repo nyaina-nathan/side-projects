@@ -5,17 +5,20 @@ const FEATURES = [
   {
     marker: "01",
     title: "Track your projects",
-    description: "Placeholder text describing this feature in a sentence or two.",
+    description:
+      "A simple home for every side hustle. No sprints, no ceremony—just connect a repo and start.",
   },
   {
     marker: "02",
     title: "Follow every commit",
-    description: "Placeholder text describing this feature in a sentence or two.",
+    description:
+      "We pull your commit history from GitHub automatically and keep it in sync.",
   },
   {
     marker: "03",
     title: "Capture your notes",
-    description: "Placeholder text describing this feature in a sentence or two.",
+    description:
+      "Leave a quick note before you context-switch. Future-you will say thanks.",
   },
 ];
 
@@ -34,8 +37,8 @@ export function AuthInfoPanel() {
               Start your Journey
             </h1>
             <p className="max-w-md text-sm leading-relaxed text-neutral-500">
-              Placeholder subtitle describing the product and what you can do
-              once you create an account.
+              Link your GitHub, jot a sticky note, and let the AI bring
+              future-you up to speed in seconds.
             </p>
           </div>
         </div>
