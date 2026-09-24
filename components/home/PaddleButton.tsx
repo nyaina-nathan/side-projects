@@ -2,32 +2,45 @@
 
 import { initializePaddle, type Paddle } from "@paddle/paddle-js";
 
+type PaddleButtonProps = {
+    userId: string;
+    userEmail: string;
+};
 
-async function openCheckout() {
-    try {
-        const paddleToken = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN;
-        const priceId = process.env.NEXT_PUBLIC_PADDLE_PRICE_ID;
+export default function PaddleButton ({ userId, userEmail }: PaddleButtonProps) {
+    async function openCheckout() {
+        try {
+            const paddleToken = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN;
+            const priceId = process.env.NEXT_PUBLIC_PADDLE_PRICE_ID;
 
-        if (!paddleToken || !priceId) {
-            throw new Error("Missing Paddle environment variables");
+            if (!paddleToken || !priceId) {
+                throw new Error("Missing Paddle environment variables");
+            }
+
+            const paddle: Paddle | undefined = await initializePaddle({
+                environment: "sandbox",
+                token: paddleToken,
+            });
+
+            paddle?.Checkout.open({
+                items: [
+                    { priceId, quantity: 1 },
+                ],
+                // Flows through to the webhook as `event.data.customData`,
+                // letting us attribute the transaction to a local user.
+                customData: {
+                    user_id: userId,
+                    user_email: userEmail,
+                },
+                customer: {
+                    email: userEmail,
+                },
+            });
+        } catch (error) {
+            console.error("Unable to initialize Paddle checkout", error);
         }
-
-        const paddle: Paddle | undefined = await initializePaddle({
-            environment: "sandbox",
-            token: paddleToken,
-        });
-
-        paddle?.Checkout.open({
-            items: [
-                { priceId, quantity: 1 },
-            ],
-        });
-    } catch (error) {
-        console.error("Unable to initialize Paddle checkout", error);
     }
-}
 
-export default function PaddleButton () {
     return (
         <button
         onClick={openCheckout}
