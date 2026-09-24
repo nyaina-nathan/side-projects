@@ -27,7 +27,7 @@ export function UserHeader({ profile }: { profile: UserProfile }) {
             >
               Settings
             </Link>
-            <PaddleButton />
+            <PaddleButton userId={profile.id} userEmail={profile.email} />
             <LogoutButton />
           </div>
         </div>
