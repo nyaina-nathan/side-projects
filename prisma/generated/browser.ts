@@ -52,3 +52,13 @@ export type summary = Prisma.summaryModel
  * 
  */
 export type users = Prisma.usersModel
+/**
+ * Model payment_events
+ * 
+ */
+export type payment_events = Prisma.payment_eventsModel
+/**
+ * Model user_subscriptions
+ * 
+ */
+export type user_subscriptions = Prisma.user_subscriptionsModel

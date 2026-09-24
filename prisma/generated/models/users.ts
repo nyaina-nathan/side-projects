@@ -231,8 +231,10 @@ export type usersWhereInput = {
   bio?: Prisma.StringNullableFilter<"users"> | string | null
   profile_picture_url?: Prisma.StringNullableFilter<"users"> | string | null
   github_connections_github_connections_id_userTousers?: Prisma.Github_connectionsListRelationFilter
+  payment_events?: Prisma.Payment_eventsListRelationFilter
   projects?: Prisma.ProjectsListRelationFilter
   refresh_tokens?: Prisma.Refresh_tokensListRelationFilter
+  user_subscriptions?: Prisma.XOR<Prisma.User_subscriptionsNullableScalarRelationFilter, Prisma.user_subscriptionsWhereInput> | null
 }
 
 export type usersOrderByWithRelationInput = {
@@ -248,8 +250,10 @@ export type usersOrderByWithRelationInput = {
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
   profile_picture_url?: Prisma.SortOrderInput | Prisma.SortOrder
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsOrderByRelationAggregateInput
+  payment_events?: Prisma.payment_eventsOrderByRelationAggregateInput
   projects?: Prisma.projectsOrderByRelationAggregateInput
   refresh_tokens?: Prisma.refresh_tokensOrderByRelationAggregateInput
+  user_subscriptions?: Prisma.user_subscriptionsOrderByWithRelationInput
 }
 
 export type usersWhereUniqueInput = Prisma.AtLeast<{
@@ -268,8 +272,10 @@ export type usersWhereUniqueInput = Prisma.AtLeast<{
   bio?: Prisma.StringNullableFilter<"users"> | string | null
   profile_picture_url?: Prisma.StringNullableFilter<"users"> | string | null
   github_connections_github_connections_id_userTousers?: Prisma.Github_connectionsListRelationFilter
+  payment_events?: Prisma.Payment_eventsListRelationFilter
   projects?: Prisma.ProjectsListRelationFilter
   refresh_tokens?: Prisma.Refresh_tokensListRelationFilter
+  user_subscriptions?: Prisma.XOR<Prisma.User_subscriptionsNullableScalarRelationFilter, Prisma.user_subscriptionsWhereInput> | null
 }, "id" | "email">
 
 export type usersOrderByWithAggregationInput = {
@@ -319,8 +325,10 @@ export type usersCreateInput = {
   bio?: string | null
   profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  payment_events?: Prisma.payment_eventsCreateNestedManyWithoutUsersInput
   projects?: Prisma.projectsCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsCreateNestedOneWithoutUsersInput
 }
 
 export type usersUncheckedCreateInput = {
@@ -336,8 +344,10 @@ export type usersUncheckedCreateInput = {
   bio?: string | null
   profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  payment_events?: Prisma.payment_eventsUncheckedCreateNestedManyWithoutUsersInput
   projects?: Prisma.projectsUncheckedCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedCreateNestedOneWithoutUsersInput
 }
 
 export type usersUpdateInput = {
@@ -353,8 +363,10 @@ export type usersUpdateInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  payment_events?: Prisma.payment_eventsUpdateManyWithoutUsersNestedInput
   projects?: Prisma.projectsUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUpdateOneWithoutUsersNestedInput
 }
 
 export type usersUncheckedUpdateInput = {
@@ -370,8 +382,10 @@ export type usersUncheckedUpdateInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  payment_events?: Prisma.payment_eventsUncheckedUpdateManyWithoutUsersNestedInput
   projects?: Prisma.projectsUncheckedUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedUpdateOneWithoutUsersNestedInput
 }
 
 export type usersCreateManyInput = {
@@ -505,6 +519,34 @@ export type usersUpdateOneRequiredWithoutRefresh_tokensNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.usersUpdateToOneWithWhereWithoutRefresh_tokensInput, Prisma.usersUpdateWithoutRefresh_tokensInput>, Prisma.usersUncheckedUpdateWithoutRefresh_tokensInput>
 }
 
+export type usersCreateNestedOneWithoutPayment_eventsInput = {
+  create?: Prisma.XOR<Prisma.usersCreateWithoutPayment_eventsInput, Prisma.usersUncheckedCreateWithoutPayment_eventsInput>
+  connectOrCreate?: Prisma.usersCreateOrConnectWithoutPayment_eventsInput
+  connect?: Prisma.usersWhereUniqueInput
+}
+
+export type usersUpdateOneRequiredWithoutPayment_eventsNestedInput = {
+  create?: Prisma.XOR<Prisma.usersCreateWithoutPayment_eventsInput, Prisma.usersUncheckedCreateWithoutPayment_eventsInput>
+  connectOrCreate?: Prisma.usersCreateOrConnectWithoutPayment_eventsInput
+  upsert?: Prisma.usersUpsertWithoutPayment_eventsInput
+  connect?: Prisma.usersWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.usersUpdateToOneWithWhereWithoutPayment_eventsInput, Prisma.usersUpdateWithoutPayment_eventsInput>, Prisma.usersUncheckedUpdateWithoutPayment_eventsInput>
+}
+
+export type usersCreateNestedOneWithoutUser_subscriptionsInput = {
+  create?: Prisma.XOR<Prisma.usersCreateWithoutUser_subscriptionsInput, Prisma.usersUncheckedCreateWithoutUser_subscriptionsInput>
+  connectOrCreate?: Prisma.usersCreateOrConnectWithoutUser_subscriptionsInput
+  connect?: Prisma.usersWhereUniqueInput
+}
+
+export type usersUpdateOneRequiredWithoutUser_subscriptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.usersCreateWithoutUser_subscriptionsInput, Prisma.usersUncheckedCreateWithoutUser_subscriptionsInput>
+  connectOrCreate?: Prisma.usersCreateOrConnectWithoutUser_subscriptionsInput
+  upsert?: Prisma.usersUpsertWithoutUser_subscriptionsInput
+  connect?: Prisma.usersWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.usersUpdateToOneWithWhereWithoutUser_subscriptionsInput, Prisma.usersUpdateWithoutUser_subscriptionsInput>, Prisma.usersUncheckedUpdateWithoutUser_subscriptionsInput>
+}
+
 export type usersCreateWithoutGithub_connections_github_connections_id_userTousersInput = {
   id?: string
   email: string
@@ -517,8 +559,10 @@ export type usersCreateWithoutGithub_connections_github_connections_id_userTouse
   github_connected_at?: Date | string | null
   bio?: string | null
   profile_picture_url?: string | null
+  payment_events?: Prisma.payment_eventsCreateNestedManyWithoutUsersInput
   projects?: Prisma.projectsCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsCreateNestedOneWithoutUsersInput
 }
 
 export type usersUncheckedCreateWithoutGithub_connections_github_connections_id_userTousersInput = {
@@ -533,8 +577,10 @@ export type usersUncheckedCreateWithoutGithub_connections_github_connections_id_
   github_connected_at?: Date | string | null
   bio?: string | null
   profile_picture_url?: string | null
+  payment_events?: Prisma.payment_eventsUncheckedCreateNestedManyWithoutUsersInput
   projects?: Prisma.projectsUncheckedCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedCreateNestedOneWithoutUsersInput
 }
 
 export type usersCreateOrConnectWithoutGithub_connections_github_connections_id_userTousersInput = {
@@ -565,8 +611,10 @@ export type usersUpdateWithoutGithub_connections_github_connections_id_userTouse
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payment_events?: Prisma.payment_eventsUpdateManyWithoutUsersNestedInput
   projects?: Prisma.projectsUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUpdateOneWithoutUsersNestedInput
 }
 
 export type usersUncheckedUpdateWithoutGithub_connections_github_connections_id_userTousersInput = {
@@ -581,8 +629,10 @@ export type usersUncheckedUpdateWithoutGithub_connections_github_connections_id_
   github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payment_events?: Prisma.payment_eventsUncheckedUpdateManyWithoutUsersNestedInput
   projects?: Prisma.projectsUncheckedUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedUpdateOneWithoutUsersNestedInput
 }
 
 export type usersCreateWithoutProjectsInput = {
@@ -598,7 +648,9 @@ export type usersCreateWithoutProjectsInput = {
   bio?: string | null
   profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  payment_events?: Prisma.payment_eventsCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsCreateNestedOneWithoutUsersInput
 }
 
 export type usersUncheckedCreateWithoutProjectsInput = {
@@ -614,7 +666,9 @@ export type usersUncheckedCreateWithoutProjectsInput = {
   bio?: string | null
   profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  payment_events?: Prisma.payment_eventsUncheckedCreateNestedManyWithoutUsersInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedCreateNestedOneWithoutUsersInput
 }
 
 export type usersCreateOrConnectWithoutProjectsInput = {
@@ -646,7 +700,9 @@ export type usersUpdateWithoutProjectsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  payment_events?: Prisma.payment_eventsUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUpdateOneWithoutUsersNestedInput
 }
 
 export type usersUncheckedUpdateWithoutProjectsInput = {
@@ -662,7 +718,9 @@ export type usersUncheckedUpdateWithoutProjectsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  payment_events?: Prisma.payment_eventsUncheckedUpdateManyWithoutUsersNestedInput
   refresh_tokens?: Prisma.refresh_tokensUncheckedUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedUpdateOneWithoutUsersNestedInput
 }
 
 export type usersCreateWithoutRefresh_tokensInput = {
@@ -678,7 +736,9 @@ export type usersCreateWithoutRefresh_tokensInput = {
   bio?: string | null
   profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  payment_events?: Prisma.payment_eventsCreateNestedManyWithoutUsersInput
   projects?: Prisma.projectsCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsCreateNestedOneWithoutUsersInput
 }
 
 export type usersUncheckedCreateWithoutRefresh_tokensInput = {
@@ -694,7 +754,9 @@ export type usersUncheckedCreateWithoutRefresh_tokensInput = {
   bio?: string | null
   profile_picture_url?: string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  payment_events?: Prisma.payment_eventsUncheckedCreateNestedManyWithoutUsersInput
   projects?: Prisma.projectsUncheckedCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedCreateNestedOneWithoutUsersInput
 }
 
 export type usersCreateOrConnectWithoutRefresh_tokensInput = {
@@ -726,7 +788,9 @@ export type usersUpdateWithoutRefresh_tokensInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  payment_events?: Prisma.payment_eventsUpdateManyWithoutUsersNestedInput
   projects?: Prisma.projectsUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUpdateOneWithoutUsersNestedInput
 }
 
 export type usersUncheckedUpdateWithoutRefresh_tokensInput = {
@@ -742,7 +806,185 @@ export type usersUncheckedUpdateWithoutRefresh_tokensInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  payment_events?: Prisma.payment_eventsUncheckedUpdateManyWithoutUsersNestedInput
   projects?: Prisma.projectsUncheckedUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedUpdateOneWithoutUsersNestedInput
+}
+
+export type usersCreateWithoutPayment_eventsInput = {
+  id?: string
+  email: string
+  full_name?: string | null
+  username?: string | null
+  password_hash: string
+  created_at?: Date | string
+  updated_at?: Date | string
+  github_installation_id?: string | null
+  github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
+  github_connections_github_connections_id_userTousers?: Prisma.github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  projects?: Prisma.projectsCreateNestedManyWithoutUsersInput
+  refresh_tokens?: Prisma.refresh_tokensCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsCreateNestedOneWithoutUsersInput
+}
+
+export type usersUncheckedCreateWithoutPayment_eventsInput = {
+  id?: string
+  email: string
+  full_name?: string | null
+  username?: string | null
+  password_hash: string
+  created_at?: Date | string
+  updated_at?: Date | string
+  github_installation_id?: string | null
+  github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
+  github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  projects?: Prisma.projectsUncheckedCreateNestedManyWithoutUsersInput
+  refresh_tokens?: Prisma.refresh_tokensUncheckedCreateNestedManyWithoutUsersInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedCreateNestedOneWithoutUsersInput
+}
+
+export type usersCreateOrConnectWithoutPayment_eventsInput = {
+  where: Prisma.usersWhereUniqueInput
+  create: Prisma.XOR<Prisma.usersCreateWithoutPayment_eventsInput, Prisma.usersUncheckedCreateWithoutPayment_eventsInput>
+}
+
+export type usersUpsertWithoutPayment_eventsInput = {
+  update: Prisma.XOR<Prisma.usersUpdateWithoutPayment_eventsInput, Prisma.usersUncheckedUpdateWithoutPayment_eventsInput>
+  create: Prisma.XOR<Prisma.usersCreateWithoutPayment_eventsInput, Prisma.usersUncheckedCreateWithoutPayment_eventsInput>
+  where?: Prisma.usersWhereInput
+}
+
+export type usersUpdateToOneWithWhereWithoutPayment_eventsInput = {
+  where?: Prisma.usersWhereInput
+  data: Prisma.XOR<Prisma.usersUpdateWithoutPayment_eventsInput, Prisma.usersUncheckedUpdateWithoutPayment_eventsInput>
+}
+
+export type usersUpdateWithoutPayment_eventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  full_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  projects?: Prisma.projectsUpdateManyWithoutUsersNestedInput
+  refresh_tokens?: Prisma.refresh_tokensUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUpdateOneWithoutUsersNestedInput
+}
+
+export type usersUncheckedUpdateWithoutPayment_eventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  full_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  projects?: Prisma.projectsUncheckedUpdateManyWithoutUsersNestedInput
+  refresh_tokens?: Prisma.refresh_tokensUncheckedUpdateManyWithoutUsersNestedInput
+  user_subscriptions?: Prisma.user_subscriptionsUncheckedUpdateOneWithoutUsersNestedInput
+}
+
+export type usersCreateWithoutUser_subscriptionsInput = {
+  id?: string
+  email: string
+  full_name?: string | null
+  username?: string | null
+  password_hash: string
+  created_at?: Date | string
+  updated_at?: Date | string
+  github_installation_id?: string | null
+  github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
+  github_connections_github_connections_id_userTousers?: Prisma.github_connectionsCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  payment_events?: Prisma.payment_eventsCreateNestedManyWithoutUsersInput
+  projects?: Prisma.projectsCreateNestedManyWithoutUsersInput
+  refresh_tokens?: Prisma.refresh_tokensCreateNestedManyWithoutUsersInput
+}
+
+export type usersUncheckedCreateWithoutUser_subscriptionsInput = {
+  id?: string
+  email: string
+  full_name?: string | null
+  username?: string | null
+  password_hash: string
+  created_at?: Date | string
+  updated_at?: Date | string
+  github_installation_id?: string | null
+  github_connected_at?: Date | string | null
+  bio?: string | null
+  profile_picture_url?: string | null
+  github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedCreateNestedManyWithoutUsers_github_connections_id_userTousersInput
+  payment_events?: Prisma.payment_eventsUncheckedCreateNestedManyWithoutUsersInput
+  projects?: Prisma.projectsUncheckedCreateNestedManyWithoutUsersInput
+  refresh_tokens?: Prisma.refresh_tokensUncheckedCreateNestedManyWithoutUsersInput
+}
+
+export type usersCreateOrConnectWithoutUser_subscriptionsInput = {
+  where: Prisma.usersWhereUniqueInput
+  create: Prisma.XOR<Prisma.usersCreateWithoutUser_subscriptionsInput, Prisma.usersUncheckedCreateWithoutUser_subscriptionsInput>
+}
+
+export type usersUpsertWithoutUser_subscriptionsInput = {
+  update: Prisma.XOR<Prisma.usersUpdateWithoutUser_subscriptionsInput, Prisma.usersUncheckedUpdateWithoutUser_subscriptionsInput>
+  create: Prisma.XOR<Prisma.usersCreateWithoutUser_subscriptionsInput, Prisma.usersUncheckedCreateWithoutUser_subscriptionsInput>
+  where?: Prisma.usersWhereInput
+}
+
+export type usersUpdateToOneWithWhereWithoutUser_subscriptionsInput = {
+  where?: Prisma.usersWhereInput
+  data: Prisma.XOR<Prisma.usersUpdateWithoutUser_subscriptionsInput, Prisma.usersUncheckedUpdateWithoutUser_subscriptionsInput>
+}
+
+export type usersUpdateWithoutUser_subscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  full_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  payment_events?: Prisma.payment_eventsUpdateManyWithoutUsersNestedInput
+  projects?: Prisma.projectsUpdateManyWithoutUsersNestedInput
+  refresh_tokens?: Prisma.refresh_tokensUpdateManyWithoutUsersNestedInput
+}
+
+export type usersUncheckedUpdateWithoutUser_subscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  full_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  github_installation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  github_connected_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profile_picture_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  github_connections_github_connections_id_userTousers?: Prisma.github_connectionsUncheckedUpdateManyWithoutUsers_github_connections_id_userTousersNestedInput
+  payment_events?: Prisma.payment_eventsUncheckedUpdateManyWithoutUsersNestedInput
+  projects?: Prisma.projectsUncheckedUpdateManyWithoutUsersNestedInput
+  refresh_tokens?: Prisma.refresh_tokensUncheckedUpdateManyWithoutUsersNestedInput
 }
 
 
@@ -752,12 +994,14 @@ export type usersUncheckedUpdateWithoutRefresh_tokensInput = {
 
 export type UsersCountOutputType = {
   github_connections_github_connections_id_userTousers: number
+  payment_events: number
   projects: number
   refresh_tokens: number
 }
 
 export type UsersCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   github_connections_github_connections_id_userTousers?: boolean | UsersCountOutputTypeCountGithub_connections_github_connections_id_userTousersArgs
+  payment_events?: boolean | UsersCountOutputTypeCountPayment_eventsArgs
   projects?: boolean | UsersCountOutputTypeCountProjectsArgs
   refresh_tokens?: boolean | UsersCountOutputTypeCountRefresh_tokensArgs
 }
@@ -777,6 +1021,13 @@ export type UsersCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extens
  */
 export type UsersCountOutputTypeCountGithub_connections_github_connections_id_userTousersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.github_connectionsWhereInput
+}
+
+/**
+ * UsersCountOutputType without action
+ */
+export type UsersCountOutputTypeCountPayment_eventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.payment_eventsWhereInput
 }
 
 /**
@@ -807,8 +1058,10 @@ export type usersSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   bio?: boolean
   profile_picture_url?: boolean
   github_connections_github_connections_id_userTousers?: boolean | Prisma.users$github_connections_github_connections_id_userTousersArgs<ExtArgs>
+  payment_events?: boolean | Prisma.users$payment_eventsArgs<ExtArgs>
   projects?: boolean | Prisma.users$projectsArgs<ExtArgs>
   refresh_tokens?: boolean | Prisma.users$refresh_tokensArgs<ExtArgs>
+  user_subscriptions?: boolean | Prisma.users$user_subscriptionsArgs<ExtArgs>
   _count?: boolean | Prisma.UsersCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["users"]>
 
@@ -857,8 +1110,10 @@ export type usersSelectScalar = {
 export type usersOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "full_name" | "username" | "password_hash" | "created_at" | "updated_at" | "github_installation_id" | "github_connected_at" | "bio" | "profile_picture_url", ExtArgs["result"]["users"]>
 export type usersInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   github_connections_github_connections_id_userTousers?: boolean | Prisma.users$github_connections_github_connections_id_userTousersArgs<ExtArgs>
+  payment_events?: boolean | Prisma.users$payment_eventsArgs<ExtArgs>
   projects?: boolean | Prisma.users$projectsArgs<ExtArgs>
   refresh_tokens?: boolean | Prisma.users$refresh_tokensArgs<ExtArgs>
+  user_subscriptions?: boolean | Prisma.users$user_subscriptionsArgs<ExtArgs>
   _count?: boolean | Prisma.UsersCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type usersIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -868,8 +1123,10 @@ export type $usersPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   name: "users"
   objects: {
     github_connections_github_connections_id_userTousers: Prisma.$github_connectionsPayload<ExtArgs>[]
+    payment_events: Prisma.$payment_eventsPayload<ExtArgs>[]
     projects: Prisma.$projectsPayload<ExtArgs>[]
     refresh_tokens: Prisma.$refresh_tokensPayload<ExtArgs>[]
+    user_subscriptions: Prisma.$user_subscriptionsPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1278,8 +1535,10 @@ readonly fields: usersFieldRefs;
 export interface Prisma__usersClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   github_connections_github_connections_id_userTousers<T extends Prisma.users$github_connections_github_connections_id_userTousersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.users$github_connections_github_connections_id_userTousersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$github_connectionsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  payment_events<T extends Prisma.users$payment_eventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.users$payment_eventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$payment_eventsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   projects<T extends Prisma.users$projectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.users$projectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$projectsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   refresh_tokens<T extends Prisma.users$refresh_tokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.users$refresh_tokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$refresh_tokensPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  user_subscriptions<T extends Prisma.users$user_subscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.users$user_subscriptionsArgs<ExtArgs>>): Prisma.Prisma__user_subscriptionsClient<runtime.Types.Result.GetResult<Prisma.$user_subscriptionsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1737,6 +1996,30 @@ export type users$github_connections_github_connections_id_userTousersArgs<ExtAr
 }
 
 /**
+ * users.payment_events
+ */
+export type users$payment_eventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the payment_events
+   */
+  select?: Prisma.payment_eventsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the payment_events
+   */
+  omit?: Prisma.payment_eventsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.payment_eventsInclude<ExtArgs> | null
+  where?: Prisma.payment_eventsWhereInput
+  orderBy?: Prisma.payment_eventsOrderByWithRelationInput | Prisma.payment_eventsOrderByWithRelationInput[]
+  cursor?: Prisma.payment_eventsWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Payment_eventsScalarFieldEnum | Prisma.Payment_eventsScalarFieldEnum[]
+}
+
+/**
  * users.projects
  */
 export type users$projectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1782,6 +2065,25 @@ export type users$refresh_tokensArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.Refresh_tokensScalarFieldEnum | Prisma.Refresh_tokensScalarFieldEnum[]
+}
+
+/**
+ * users.user_subscriptions
+ */
+export type users$user_subscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the user_subscriptions
+   */
+  select?: Prisma.user_subscriptionsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the user_subscriptions
+   */
+  omit?: Prisma.user_subscriptionsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.user_subscriptionsInclude<ExtArgs> | null
+  where?: Prisma.user_subscriptionsWhereInput
 }
 
 /**
