@@ -1,3 +1,4 @@
+import { ManageSubscriptionButton } from "@/components/settings/ManageSubscriptionButton";
 import { SubscriptionControls } from "@/components/settings/SubscriptionControls";
 import { formatDate } from "@/lib/format";
 import type { SubscriptionSummary } from "@/types/subscription.types";
@@ -21,8 +22,12 @@ function InfoRow({
 
 export function SettingsSubscriptionSection({
   subscription,
+  userId,
+  userEmail,
 }: {
   subscription: SubscriptionSummary;
+  userId: string;
+  userEmail: string;
 }) {
   const { is_active, cancels_at_period_end, next_billing_date } = subscription;
 
@@ -52,6 +57,10 @@ export function SettingsSubscriptionSection({
       ) : null}
 
       {is_active && !cancels_at_period_end ? <SubscriptionControls /> : null}
+
+      {!is_active ? (
+        <ManageSubscriptionButton userId={userId} userEmail={userEmail} />
+      ) : null}
     </section>
   );
 }
