@@ -46,7 +46,7 @@ export default function LandingPage() {
               Pricing
             </Link>
             <Link href="/register" className={button}>
-              Sign up free
+              Sign up
             </Link>
           </div>
         </div>
@@ -67,12 +67,9 @@ export default function LandingPage() {
             </p>
             <div className="mt-10">
               <Link href="/register" className={button}>
-                Sign up free
+                Start here  
               </Link>
             </div>
-            <p className="mt-4 text-xs text-neutral-400">
-              No credit card required. Get 3 projects and 1 AI summary per day.
-            </p>
           </div>
         </section>
 
@@ -115,7 +112,6 @@ export default function LandingPage() {
             </h2>
             <div className="mt-10 mx-auto w-full max-w-md">
               <div className="border-2 border-neutral-900 bg-white p-8 shadow-[8px_8px_0_0_var(--color-neutral-900)]">
-                <p className="font-display text-2xl text-neutral-900">Free</p>
                 <div className="mt-2 flex items-baseline justify-center gap-2">
                   <span className="font-display text-5xl leading-none text-neutral-900">
                     $9.99
@@ -145,7 +141,7 @@ export default function LandingPage() {
                 </ul>
                 <div className="mt-10 text-center">
                   <Link href="/register" className={button}>
-                    Start for free
+                    Start your journey!
                   </Link>
                 </div>
                 <p className="mt-4 text-center text-xs text-neutral-400">
@@ -166,7 +162,7 @@ export default function LandingPage() {
             <h2 className="mt-2 font-display text-3xl text-neutral-900 sm:text-4xl">
               See it in action
             </h2>
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2">
               <ScreenshotImage src="/dashboard.png" label="Project dashboard" />
               <ScreenshotImage src="/notes.png" label="Sticky note editor" />
               <ScreenshotImage src="/summary.png" label="AI summary view" />
@@ -178,31 +174,7 @@ export default function LandingPage() {
 
       <footer className="border-t border-neutral-200 bg-neutral-100 px-4 py-10 sm:px-8">
         <div className={container}>
-          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-            <span className="font-display text-2xl text-neutral-900">
-              Side Projects
-            </span>
-            <div className="flex flex-wrap items-center gap-6">
-              <a
-                href="#"
-                className="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 transition hover:text-neutral-900"
-              >
-                Docs
-              </a>
-              <a
-                href="#"
-                className="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 transition hover:text-neutral-900"
-              >
-                Twitter
-              </a>
-              <a
-                href="#"
-                className="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 transition hover:text-neutral-900"
-              >
-                Email
-              </a>
-            </div>
-          </div>
+
           <p className="mt-8 text-[13px] text-neutral-400">
             © 2026 Side Projects. Built by devs, for devs.
           </p>
@@ -255,7 +227,7 @@ function ScreenshotImage({
           src={src}
           alt={label}
           fill
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+          sizes="(max-width: 768px) 100vw, 50vw"
           className="object-cover"
         />
       </div>
