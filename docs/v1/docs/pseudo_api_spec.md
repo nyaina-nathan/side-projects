@@ -84,6 +84,18 @@ Refresh tokens are persisted in the `refresh_tokens` table. A request is valid o
 
 ---
 
+### `POST /api/auth/logout`
+Public — reads the `refresh_token` cookie. No request body.
+
+**Response `200`**
+```json
+{ "ok": true }
+```
+
+Revokes the refresh token: the matching `refresh_tokens` row with status `active` is marked `revoked`. Both auth cookies (`access_token` and `refresh_token`) are always cleared. Idempotent: missing, unknown, expired or already revoked tokens do not cause an error — the response is always `200`.
+
+---
+
 ### `GET /api/auth/me`
 Auth required — reads the `access_token` cookie, verifies it, and returns the user identified by its `sub` claim.
 

@@ -1,6 +1,7 @@
 import type { NextResponse } from "next/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { POST as login } from "@/app/api/auth/login/route";
+import { POST as logoutUser } from "@/app/api/auth/logout/route";
 import { GET as me, PATCH as updateMe } from "@/app/api/auth/me/route";
 import { POST as refresh } from "@/app/api/auth/refresh/route";
 import { POST as signup } from "@/app/api/auth/signup/route";
@@ -424,5 +425,61 @@ describe("POST /api/auth/refresh", () => {
     );
 
     expect(response.status).toBe(401);
+  });
+});
+
+describe("POST /api/auth/logout", () => {
+  it("revokes the refresh token row and clears both cookies", async () => {
+    const user = await registerUser();
+
+    const response = await logoutUser(
+      jsonRequest("/api/auth/logout", { cookie: user.refreshCookie }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ok: true });
+
+    const cookies = cookiesOf(response);
+    const accessCookie = cookies.cookies.get("access_token");
+    const refreshCookie = cookies.cookies.get("refresh_token");
+    expect(accessCookie?.value ?? "").toBe("");
+    expect(accessCookie).toBeDefined();
+    expect(refreshCookie?.value ?? "").toBe("");
+    expect(refreshCookie).toBeDefined();
+
+    const setCookie = response.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain("Expires=Thu, 01 Jan 1970 00:00:00 GMT");
+
+    const row = await prisma.refresh_tokens.findUnique({
+      where: { value: user.refreshToken },
+    });
+    expect(row?.status).toBe("revoked");
+
+    const refreshResponse = await refresh(
+      jsonRequest("/api/auth/refresh", { cookie: user.refreshCookie }),
+    );
+    expect(refreshResponse.status).toBe(401);
+  });
+
+  it("still returns 200 and clears cookies when the refresh token is missing", async () => {
+    const response = await logoutUser(jsonRequest("/api/auth/logout"));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ok: true });
+
+    const setCookie = response.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain("access_token=");
+    expect(setCookie).toContain("refresh_token=");
+  });
+
+  it("still returns 200 with an unknown refresh token", async () => {
+    const response = await logoutUser(
+      jsonRequest("/api/auth/logout", {
+        cookie: "refresh_token=unknown-token",
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ok: true });
   });
 });
