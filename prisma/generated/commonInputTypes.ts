@@ -213,9 +213,26 @@ export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
   _max?: Prisma.NestedJsonNullableFilter<$PrismaModel>
 }
 
+export type EnumSubscriptionStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.SubscriptionState | Prisma.EnumSubscriptionStateFieldRefInput<$PrismaModel>
+  in?: $Enums.SubscriptionState[] | Prisma.ListEnumSubscriptionStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SubscriptionState[] | Prisma.ListEnumSubscriptionStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSubscriptionStateFilter<$PrismaModel> | $Enums.SubscriptionState
+}
+
 export type BoolNullableFilter<$PrismaModel = never> = {
   equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
   not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null
+}
+
+export type EnumSubscriptionStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SubscriptionState | Prisma.EnumSubscriptionStateFieldRefInput<$PrismaModel>
+  in?: $Enums.SubscriptionState[] | Prisma.ListEnumSubscriptionStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SubscriptionState[] | Prisma.ListEnumSubscriptionStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSubscriptionStateWithAggregatesFilter<$PrismaModel> | $Enums.SubscriptionState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSubscriptionStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSubscriptionStateFilter<$PrismaModel>
 }
 
 export type BoolNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -409,9 +426,26 @@ export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
   not?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel> | Prisma.JsonNullValueFilter
 }
 
+export type NestedEnumSubscriptionStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.SubscriptionState | Prisma.EnumSubscriptionStateFieldRefInput<$PrismaModel>
+  in?: $Enums.SubscriptionState[] | Prisma.ListEnumSubscriptionStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SubscriptionState[] | Prisma.ListEnumSubscriptionStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSubscriptionStateFilter<$PrismaModel> | $Enums.SubscriptionState
+}
+
 export type NestedBoolNullableFilter<$PrismaModel = never> = {
   equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
   not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null
+}
+
+export type NestedEnumSubscriptionStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SubscriptionState | Prisma.EnumSubscriptionStateFieldRefInput<$PrismaModel>
+  in?: $Enums.SubscriptionState[] | Prisma.ListEnumSubscriptionStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SubscriptionState[] | Prisma.ListEnumSubscriptionStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSubscriptionStateWithAggregatesFilter<$PrismaModel> | $Enums.SubscriptionState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSubscriptionStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSubscriptionStateFilter<$PrismaModel>
 }
 
 export type NestedBoolNullableWithAggregatesFilter<$PrismaModel = never> = {

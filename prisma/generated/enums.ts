@@ -9,7 +9,13 @@
 * 🟢 You can import this file directly.
 */
 
+export const SubscriptionState = {
+  active: 'active',
+  to_be_cancelled: 'to_be_cancelled',
+  canceled: 'canceled',
+  paused: 'paused',
+  trialing: 'trialing',
+  past_due: 'past_due'
+} as const
 
-
-// This file is empty because there are no enums in the schema.
-export {}
+export type SubscriptionState = (typeof SubscriptionState)[keyof typeof SubscriptionState]
