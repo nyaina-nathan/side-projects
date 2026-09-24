@@ -3,6 +3,7 @@ import { LogoutButton } from "@/components/home/LogoutButton";
 import { UserAvatar } from "@/components/home/UserAvatar";
 import { getInitials } from "@/lib/format";
 import type { UserProfile } from "@/types/auth.types";
+import PaddleButton from "./PaddleButton";
 
 export function UserHeader({ profile }: { profile: UserProfile }) {
   const displayName = profile.full_name ?? profile.username ?? "Your name";
@@ -26,6 +27,7 @@ export function UserHeader({ profile }: { profile: UserProfile }) {
             >
               Settings
             </Link>
+            <PaddleButton />
             <LogoutButton />
           </div>
         </div>
