@@ -207,7 +207,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           </Link>
         </p>
 
-        <AuthLegal />
       </div>
     </div>
   );
