@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoutButton } from "@/components/home/LogoutButton";
 import { UserAvatar } from "@/components/home/UserAvatar";
 import { getInitials } from "@/lib/format";
 import type { UserProfile } from "@/types/auth.types";
@@ -18,12 +19,15 @@ export function UserHeader({ profile }: { profile: UserProfile }) {
           <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-neutral-400">
             {"// profile"}
           </span>
-          <Link
-            href="/settings"
-            className="border border-neutral-300 bg-neutral-50 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-neutral-700 transition hover:bg-neutral-100"
-          >
-            Settings
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/settings"
+              className="border border-neutral-300 bg-neutral-50 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-neutral-700 transition hover:bg-neutral-100"
+            >
+              Settings
+            </Link>
+            <LogoutButton />
+          </div>
         </div>
         <h1 className="font-display text-3xl leading-none text-neutral-900 sm:text-4xl">
           {displayName}

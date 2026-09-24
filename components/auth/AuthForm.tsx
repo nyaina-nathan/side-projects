@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AuthLegal } from "@/components/auth/AuthLegal";
 import { AuthSubmitButton } from "@/components/auth/AuthSubmitButton";
 import { FormField } from "@/components/auth/FormField";
 import { PasswordHints } from "@/components/auth/PasswordHints";
