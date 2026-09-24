@@ -33,7 +33,11 @@ export default async function SettingsPage() {
       </header>
 
       <SettingsProfileSection profile={profile} />
-      <SettingsSubscriptionSection subscription={subscription} />
+      <SettingsSubscriptionSection
+        subscription={subscription}
+        userId={profile.id}
+        userEmail={profile.email}
+      />
     </div>
   );
 }
