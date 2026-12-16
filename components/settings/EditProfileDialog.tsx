@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/home/UserAvatar";
 import { FormField } from "@/components/auth/FormField";
+import { ProfilePictureCropDialog } from "@/components/settings/ProfilePictureCropDialog";
 import { WizardButton } from "@/components/projects/WizardButton";
 import { FormTextArea } from "@/components/ui/FormTextArea";
 import { getInitials } from "@/lib/format";
@@ -12,6 +13,11 @@ import {
   type UpdateProfileInput,
 } from "@/lib/profile-client";
 import type { UserProfile } from "@/types/auth.types";
+
+type CropSource = {
+  file: File;
+  url: string;
+};
 
 export function EditProfileDialog({
   profile,
@@ -27,6 +33,7 @@ export function EditProfileDialog({
   const [bio, setBio] = useState(profile.bio ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [cropSource, setCropSource] = useState<CropSource | null>(null);
   const [removePicture, setRemovePicture] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +54,14 @@ export function EditProfileDialog({
       }
     };
   }, [previewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (cropSource) {
+        URL.revokeObjectURL(cropSource.url);
+      }
+    };
+  }, [cropSource]);
 
   function close() {
     const dialog = dialogRef.current;
@@ -75,17 +90,37 @@ export function EditProfileDialog({
   }
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const selected = event.target.files?.[0] ?? null;
+    const input = event.currentTarget;
+    const selected = input.files?.[0] ?? null;
+
+    input.value = "";
     setError(null);
 
-    if (selected) {
-      setFile(selected);
-      setRemovePicture(false);
-      setPreviewUrl(URL.createObjectURL(selected));
-    } else {
-      setFile(null);
-      setPreviewUrl(null);
+    if (!selected) {
+      return;
     }
+
+    if (!selected.type.startsWith("image/")) {
+      setError("Please choose an image file.");
+      return;
+    }
+
+    setCropSource({
+      file: selected,
+      url: URL.createObjectURL(selected),
+    });
+  }
+
+  function handleCropCancel() {
+    setCropSource(null);
+  }
+
+  function handleCropConfirm(cropped: File) {
+    setFile(cropped);
+    setPreviewUrl(URL.createObjectURL(cropped));
+    setRemovePicture(false);
+    setError(null);
+    setCropSource(null);
   }
 
   function handleRemovePicture() {
@@ -175,6 +210,7 @@ export function EditProfileDialog({
       : profile.profile_picture_url;
 
   return (
+    <>
     <dialog
       ref={dialogRef}
       onClose={() => onOpenChange(false)}
@@ -301,5 +337,15 @@ export function EditProfileDialog({
         </form>
       </div>
     </dialog>
+    {cropSource ? (
+      <ProfilePictureCropDialog
+        key={cropSource.url}
+        file={cropSource.file}
+        imageUrl={cropSource.url}
+        onCancel={handleCropCancel}
+        onConfirm={handleCropConfirm}
+      />
+    ) : null}
+    </>
   );
 }
