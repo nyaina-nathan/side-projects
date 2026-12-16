@@ -12,6 +12,7 @@ import type { AuthMode } from "@/types/auth.types";
 type FieldValues = {
   email: string;
   password: string;
+  confirm_password: string;
   full_name: string;
   username: string;
 };
@@ -21,6 +22,7 @@ type FieldErrors = Partial<Record<keyof FieldValues, string>>;
 const EMPTY_VALUES: FieldValues = {
   email: "",
   password: "",
+  confirm_password: "",
   full_name: "",
   username: "",
 };
@@ -44,6 +46,12 @@ function validateFields(mode: AuthMode, values: FieldValues): FieldErrors {
   }
 
   if (mode === "signup") {
+    if (!values.confirm_password) {
+      errors.confirm_password = "Please confirm your password.";
+    } else if (values.confirm_password !== values.password) {
+      errors.confirm_password = "Passwords do not match.";
+    }
+
     if (!values.full_name.trim()) {
       errors.full_name = "Full name is required.";
     }
@@ -69,11 +77,17 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       const { value } = event.target;
       setValues((prev) => ({ ...prev, [field]: value }));
       setErrors((prev) => {
-        if (!prev[field]) {
+        const keysToClear: (keyof FieldValues)[] =
+          field === "password" ? ["password", "confirm_password"] : [field];
+
+        if (!keysToClear.some((key) => prev[key])) {
           return prev;
         }
+
         const next = { ...prev };
-        delete next[field];
+        for (const key of keysToClear) {
+          delete next[key];
+        }
         return next;
       });
     };
@@ -192,6 +206,19 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             />
             {isSignup ? <PasswordHints /> : null}
           </div>
+
+          {isSignup ? (
+            <FormField
+              label="Confirm Password"
+              name="confirm_password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={values.confirm_password}
+              onChange={updateField("confirm_password")}
+              error={errors.confirm_password}
+            />
+          ) : null}
 
           <AuthSubmitButton pending={pending}>Continue</AuthSubmitButton>
         </form>
