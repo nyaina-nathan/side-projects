@@ -217,7 +217,7 @@ Auth required — reads the `access_token` cookie. Partially updates the project
 ---
 
 ### `DELETE /api/projects/{project_id}`
-Auth required — reads the `access_token` cookie. Cascades to sticky notes, summaries, and the GitHub connection.
+Auth required — reads the `access_token` cookie. Cascades to sticky notes, todos, summaries, and the GitHub connection.
 
 **Response `204`**
 
@@ -264,7 +264,74 @@ Auth required — reads the `access_token` cookie.
 
 ---
 
-## 4. Summaries
+## 4. Todos
+
+Todos belong to a project and have a `status` of `todo`, `in_progress`, or `done`. `deadline` is an optional calendar date (`YYYY-MM-DD`) with no time or timezone.
+
+### `GET /api/projects/{project_id}/todos`
+Auth required — reads the `access_token` cookie. Returns matching todos with per-status counts.
+
+**Query params:**
+- `status` — optional: `todo`, `in_progress`, or `done`. Omit for all statuses.
+- `q` — optional, trimmed, max 200 characters. Case-insensitive partial match on title and description.
+- `sort` — optional: `newest` (default, creation date descending) or `deadline` (nearest first, undated todos last).
+
+`counts` includes every status. Counts respect `q` but ignore `status`, so each count is the number of search matches under that status tab. Invalid query values return `422`.
+
+**Response `200`**
+```json
+{
+  "todos": [
+    {
+      "id": "uuid",
+      "title": "Fix auth redirect",
+      "description": "Check the stale cookie path.",
+      "status": "in_progress",
+      "deadline": "2026-09-20",
+      "created_at": "...",
+      "updated_at": "..."
+    }
+  ],
+  "counts": { "all": 3, "todo": 1, "in_progress": 1, "done": 1 }
+}
+```
+
+### `POST /api/projects/{project_id}/todos`
+Auth required — reads the `access_token` cookie. Creates a todo in `todo` status.
+
+**Request**
+```json
+{
+  "title": "Fix auth redirect",
+  "description": "Check the stale cookie path.",
+  "deadline": "2026-09-20"
+}
+```
+
+`title` is required, trimmed, and 1–200 characters. `description` (max 2,000 characters) and `deadline` are optional and may be `null`. A past deadline is allowed.
+
+**Response `201`** — single todo object.
+
+### `PATCH /api/todos/{id}`
+Auth required — reads the `access_token` cookie. Partially updates `title`, `description`, `status`, or `deadline`. At least one field is required.
+
+Omitting a field leaves it unchanged. Sending `null` for `description` or `deadline` clears it; an empty description string also clears it. Status may move directly between any of the three values. Invalid dates, statuses, or empty bodies return `422`.
+
+**Request**
+```json
+{ "status": "done", "deadline": null }
+```
+
+**Response `200`** — updated todo object.
+
+### `DELETE /api/todos/{id}`
+Auth required — reads the `access_token` cookie.
+
+**Response `204`**
+
+---
+
+## 5. Summaries
 
 Summaries are a history log (one row per regeneration). The app always shows the latest one; older ones are kept for reference.
 
@@ -306,7 +373,7 @@ Subject to a daily rate limit on manual triggers (server-enforced backstop again
 
 ---
 
-## 5. GitHub Integration
+## 6. GitHub Integration
 
 Uses a GitHub App (installation-based), not a plain OAuth App — see schema notes. The install step is the one user-facing "permission ask"; everything after is silent, server-side token minting.
 
@@ -447,7 +514,7 @@ Disconnects. Does not uninstall the GitHub App on GitHub's side (the user does t
 
 ---
 
-## 6. Common Error Shape
+## 7. Common Error Shape
 
 All error responses follow the same envelope:
 

@@ -14,6 +14,12 @@ import type {
 } from "@/types/project.types";
 import type { Commit } from "@/types/github.types";
 import type { StickyNote } from "@/types/sticky-note.types";
+import {
+  TODO_STATUSES,
+  type Todo,
+  type TodoCounts,
+  type TodoStatus,
+} from "@/types/todo.types";
 
 type ProjectRecord = {
   id: string;
@@ -162,7 +168,7 @@ export async function getProjectPage(
 ): Promise<ProjectPageData> {
   const project = await findOwnedProject(userId, projectId);
 
-  const [connection, summaries, commits, stickyNotes] = await Promise.all([
+  const [connection, summaries, commits, stickyNotes, todos] = await Promise.all([
     prisma.github_connections.findUnique({ where: { project_id: projectId } }),
     prisma.summary.findMany({
       where: { project_id: projectId },
@@ -177,9 +183,21 @@ export async function getProjectPage(
       where: { project_id: projectId },
       orderBy: { created_at: "desc" },
     }),
+    prisma.todos.findMany({
+      where: { project_id: projectId },
+      orderBy: { created_at: "desc" },
+    }),
   ]);
 
   const latestSummary = summaries[0];
+  const todoCounts: TodoCounts = { all: 0, todo: 0, in_progress: 0, done: 0 };
+
+  for (const todo of todos) {
+    if ((TODO_STATUSES as readonly string[]).includes(todo.status)) {
+      todoCounts[todo.status as TodoStatus] += 1;
+      todoCounts.all += 1;
+    }
+  }
 
   return {
     ...toProjectBase(project),
@@ -221,6 +239,20 @@ export async function getProjectPage(
         updated_at: note.updated_at.toISOString(),
       }),
     ),
+    todos: todos.map(
+      (todo): Todo => ({
+        id: todo.id,
+        title: todo.title,
+        description: todo.description,
+        status: todo.status as TodoStatus,
+        deadline: todo.deadline
+          ? todo.deadline.toISOString().slice(0, 10)
+          : null,
+        created_at: todo.created_at.toISOString(),
+        updated_at: todo.updated_at.toISOString(),
+      }),
+    ),
+    todo_counts: todoCounts,
   };
 }
 

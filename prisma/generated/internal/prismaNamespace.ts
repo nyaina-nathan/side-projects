@@ -402,6 +402,7 @@ export const ModelName = {
   projects: 'projects',
   refresh_tokens: 'refresh_tokens',
   sticky_notes: 'sticky_notes',
+  todos: 'todos',
   summary: 'summary',
   users: 'users'
 } as const
@@ -419,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "commits" | "github_connections" | "projects" | "refresh_tokens" | "sticky_notes" | "summary" | "users"
+    modelProps: "commits" | "github_connections" | "projects" | "refresh_tokens" | "sticky_notes" | "todos" | "summary" | "users"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -793,6 +794,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    todos: {
+      payload: Prisma.$todosPayload<ExtArgs>
+      fields: Prisma.todosFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.todosFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.todosFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>
+        }
+        findFirst: {
+          args: Prisma.todosFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.todosFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>
+        }
+        findMany: {
+          args: Prisma.todosFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>[]
+        }
+        create: {
+          args: Prisma.todosCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>
+        }
+        createMany: {
+          args: Prisma.todosCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.todosCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>[]
+        }
+        delete: {
+          args: Prisma.todosDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>
+        }
+        update: {
+          args: Prisma.todosUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>
+        }
+        deleteMany: {
+          args: Prisma.todosDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.todosUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.todosUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>[]
+        }
+        upsert: {
+          args: Prisma.todosUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$todosPayload>
+        }
+        aggregate: {
+          args: Prisma.TodosAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTodos>
+        }
+        groupBy: {
+          args: Prisma.todosGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TodosGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.todosCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TodosCountAggregateOutputType> | number
+        }
+      }
+    }
     summary: {
       payload: Prisma.$summaryPayload<ExtArgs>
       fields: Prisma.summaryFieldRefs
@@ -1044,6 +1119,20 @@ export const Sticky_notesScalarFieldEnum = {
 } as const
 
 export type Sticky_notesScalarFieldEnum = (typeof Sticky_notesScalarFieldEnum)[keyof typeof Sticky_notesScalarFieldEnum]
+
+
+export const TodosScalarFieldEnum = {
+  id: 'id',
+  project_id: 'project_id',
+  title: 'title',
+  description: 'description',
+  status: 'status',
+  deadline: 'deadline',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type TodosScalarFieldEnum = (typeof TodosScalarFieldEnum)[keyof typeof TodosScalarFieldEnum]
 
 
 export const SummaryScalarFieldEnum = {
@@ -1300,6 +1389,7 @@ export type GlobalOmitConfig = {
   projects?: Prisma.projectsOmit
   refresh_tokens?: Prisma.refresh_tokensOmit
   sticky_notes?: Prisma.sticky_notesOmit
+  todos?: Prisma.todosOmit
   summary?: Prisma.summaryOmit
   users?: Prisma.usersOmit
 }

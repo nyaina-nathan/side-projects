@@ -3,6 +3,7 @@ import { CommitHistory } from "@/components/projects/CommitHistory";
 import { StickyNotes } from "@/components/projects/StickyNotes";
 import { SummaryPanel } from "@/components/projects/SummaryPanel";
 import { SyncProjectButton } from "@/components/projects/SyncProjectButton";
+import { Todos } from "@/components/projects/Todos";
 import type { Commit } from "@/types/github.types";
 import type { ProjectPageData } from "@/types/project.types";
 
@@ -120,6 +121,14 @@ export function ProjectDetail({ project }: { project: ProjectPageData }) {
       </Section>
 
       <SummaryPanel project={project} />
+
+      <Section title="Todos">
+        <Todos
+          projectId={project.id}
+          initialTodos={project.todos}
+          initialCounts={project.todo_counts}
+        />
+      </Section>
 
       <Section title="Your Note">
         <StickyNotes projectId={project.id} initialNotes={project.sticky_notes} />

@@ -79,6 +79,27 @@ CREATE TABLE IF NOT EXISTS sticky_notes (
 CREATE INDEX IF NOT EXISTS idx_sticky_notes_project_id ON sticky_notes(project_id);
 
 -- ============================================================
+-- todos (project-scoped tasks; deadline is an optional calendar date)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS todos (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id      UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title           VARCHAR(200) NOT NULL,
+    description     TEXT,
+    status          VARCHAR(20) NOT NULL DEFAULT 'todo'
+                     CHECK (status IN ('todo', 'in_progress', 'done')),
+    deadline        DATE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_todos_project_status_created
+    ON todos (project_id, status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_todos_project_deadline
+    ON todos (project_id, deadline);
+
+-- ============================================================
 -- github_connections (one connection per project for V1)
 -- ============================================================
 CREATE TABLE IF NOT EXISTS github_connections (
@@ -117,7 +138,7 @@ CREATE INDEX IF NOT EXISTS idx_commits_project_authored
     ON commits (project_id, authored_at DESC);
 
 -- ============================================================
--- updated_at auto-touch trigger (users, projects, sticky_notes)
+-- updated_at auto-touch trigger (users, projects, sticky_notes, todos)
 -- ============================================================
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$
@@ -140,6 +161,11 @@ CREATE TRIGGER trg_projects_updated_at
 DROP TRIGGER IF EXISTS trg_sticky_notes_updated_at ON sticky_notes;
 CREATE TRIGGER trg_sticky_notes_updated_at
     BEFORE UPDATE ON sticky_notes
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_todos_updated_at ON todos;
+CREATE TRIGGER trg_todos_updated_at
+    BEFORE UPDATE ON todos
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 ALTER TABLE users ADD COLUMN bio TEXT;
