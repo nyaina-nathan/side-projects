@@ -39,12 +39,6 @@ export default function LandingPage() {
             >
               Features
             </Link>
-            <Link
-              href="#pricing"
-              className="hidden text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 transition hover:text-neutral-900 sm:inline"
-            >
-              Pricing
-            </Link>
             <Link href="/register" className={button}>
               Sign up
             </Link>
@@ -104,58 +98,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="pricing" className="px-4 py-20 sm:px-8">
-          <div className={container}>
-            <span className={label}>{"// pricing"}</span>
-            <h2 className="mt-2 font-display text-3xl text-neutral-900 sm:text-4xl">
-              Pricing so simple it&apos;s boring
-            </h2>
-            <div className="mt-10 mx-auto w-full max-w-md">
-              <div className="border-2 border-neutral-900 bg-white p-8 shadow-[8px_8px_0_0_var(--color-neutral-900)]">
-                <div className="mt-2 flex items-baseline justify-center gap-2">
-                  <span className="font-display text-5xl leading-none text-neutral-900">
-                    $9.99
-                  </span>
-                  <span className="text-sm text-neutral-400">/month</span>
-                </div>
-                <ul className="mt-8 space-y-4 text-left text-sm text-neutral-600">
-                  <PricingFeature>
-                    <strong className="text-neutral-900">Unlimited projects</strong> to
-                    manage
-                  </PricingFeature>
-                  <PricingFeature>
-                    <strong className="text-neutral-900">10 AI summaries</strong>{" "}
-                    per day
-                  </PricingFeature>
-                  <PricingFeature>
-                    <strong className="text-neutral-900">
-                      GitHub integration
-                    </strong>{" "}
-                    included
-                  </PricingFeature>
-                  <PricingFeature>
-                    <strong className="text-neutral-900">Sticky notes</strong>{" "}
-                    for each project
-                  </PricingFeature>
-                  <PricingFeature>No ads, no tracking</PricingFeature>
-                </ul>
-                <div className="mt-10 text-center">
-                  <Link href="/register" className={button}>
-                    Start your journey!
-                  </Link>
-                </div>
-                <p className="mt-4 text-center text-xs text-neutral-400">
-                  Everything you need to stay on top of your side projects.
-                </p>
-
-                
-          </div>
-          </div>
-          </div>
-        </section>
-
-
-        
         <section className="px-4 py-20 sm:px-8">
           <div className={container}>
             <span className={label}>{"// screenshots"}</span>
@@ -201,15 +143,6 @@ function FeatureCard({
       </h3>
       <p className="text-sm leading-relaxed text-neutral-500">{description}</p>
     </div>
-  );
-}
-
-function PricingFeature({ children }: { children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-3">
-      <span className="text-neutral-900">✓</span>
-      <span>{children}</span>
-    </li>
   );
 }
 

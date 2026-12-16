@@ -403,9 +403,7 @@ export const ModelName = {
   refresh_tokens: 'refresh_tokens',
   sticky_notes: 'sticky_notes',
   summary: 'summary',
-  users: 'users',
-  payment_events: 'payment_events',
-  user_subscriptions: 'user_subscriptions'
+  users: 'users'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -421,7 +419,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "commits" | "github_connections" | "projects" | "refresh_tokens" | "sticky_notes" | "summary" | "users" | "payment_events" | "user_subscriptions"
+    modelProps: "commits" | "github_connections" | "projects" | "refresh_tokens" | "sticky_notes" | "summary" | "users"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -943,154 +941,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    payment_events: {
-      payload: Prisma.$payment_eventsPayload<ExtArgs>
-      fields: Prisma.payment_eventsFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.payment_eventsFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.payment_eventsFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>
-        }
-        findFirst: {
-          args: Prisma.payment_eventsFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.payment_eventsFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>
-        }
-        findMany: {
-          args: Prisma.payment_eventsFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>[]
-        }
-        create: {
-          args: Prisma.payment_eventsCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>
-        }
-        createMany: {
-          args: Prisma.payment_eventsCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.payment_eventsCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>[]
-        }
-        delete: {
-          args: Prisma.payment_eventsDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>
-        }
-        update: {
-          args: Prisma.payment_eventsUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>
-        }
-        deleteMany: {
-          args: Prisma.payment_eventsDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.payment_eventsUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.payment_eventsUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>[]
-        }
-        upsert: {
-          args: Prisma.payment_eventsUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$payment_eventsPayload>
-        }
-        aggregate: {
-          args: Prisma.Payment_eventsAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregatePayment_events>
-        }
-        groupBy: {
-          args: Prisma.payment_eventsGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.Payment_eventsGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.payment_eventsCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.Payment_eventsCountAggregateOutputType> | number
-        }
-      }
-    }
-    user_subscriptions: {
-      payload: Prisma.$user_subscriptionsPayload<ExtArgs>
-      fields: Prisma.user_subscriptionsFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.user_subscriptionsFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.user_subscriptionsFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>
-        }
-        findFirst: {
-          args: Prisma.user_subscriptionsFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.user_subscriptionsFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>
-        }
-        findMany: {
-          args: Prisma.user_subscriptionsFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>[]
-        }
-        create: {
-          args: Prisma.user_subscriptionsCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>
-        }
-        createMany: {
-          args: Prisma.user_subscriptionsCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.user_subscriptionsCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>[]
-        }
-        delete: {
-          args: Prisma.user_subscriptionsDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>
-        }
-        update: {
-          args: Prisma.user_subscriptionsUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>
-        }
-        deleteMany: {
-          args: Prisma.user_subscriptionsDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.user_subscriptionsUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.user_subscriptionsUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>[]
-        }
-        upsert: {
-          args: Prisma.user_subscriptionsUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$user_subscriptionsPayload>
-        }
-        aggregate: {
-          args: Prisma.User_subscriptionsAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateUser_subscriptions>
-        }
-        groupBy: {
-          args: Prisma.user_subscriptionsGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.User_subscriptionsGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.user_subscriptionsCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.User_subscriptionsCountAggregateOutputType> | number
-        }
-      }
-    }
   }
 } & {
   other: {
@@ -1223,49 +1073,12 @@ export const UsersScalarFieldEnum = {
 export type UsersScalarFieldEnum = (typeof UsersScalarFieldEnum)[keyof typeof UsersScalarFieldEnum]
 
 
-export const Payment_eventsScalarFieldEnum = {
-  id: 'id',
-  user_id: 'user_id',
-  paddle_event_id: 'paddle_event_id',
-  event_type: 'event_type',
-  paddle_response: 'paddle_response',
-  created_at: 'created_at'
-} as const
-
-export type Payment_eventsScalarFieldEnum = (typeof Payment_eventsScalarFieldEnum)[keyof typeof Payment_eventsScalarFieldEnum]
-
-
-export const User_subscriptionsScalarFieldEnum = {
-  id: 'id',
-  user_id: 'user_id',
-  paddle_subscription_id: 'paddle_subscription_id',
-  status: 'status',
-  state: 'state',
-  current_period_start: 'current_period_start',
-  current_period_end: 'current_period_end',
-  cancel_at_period_end: 'cancel_at_period_end',
-  last_paddle_sync: 'last_paddle_sync',
-  created_at: 'created_at',
-  updated_at: 'updated_at'
-} as const
-
-export type User_subscriptionsScalarFieldEnum = (typeof User_subscriptionsScalarFieldEnum)[keyof typeof User_subscriptionsScalarFieldEnum]
-
-
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
-
-
-export const NullableJsonNullValueInput = {
-  DbNull: DbNull,
-  JsonNull: JsonNull
-} as const
-
-export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
@@ -1282,15 +1095,6 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
-
-
-export const JsonNullValueFilter = {
-  DbNull: DbNull,
-  JsonNull: JsonNull,
-  AnyNull: AnyNull
-} as const
-
-export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
 
 
@@ -1324,41 +1128,6 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
-    
-
-
-/**
- * Reference to a field of type 'Json'
- */
-export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
-    
-
-
-/**
- * Reference to a field of type 'QueryMode'
- */
-export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
-    
-
-
-/**
- * Reference to a field of type 'SubscriptionState'
- */
-export type EnumSubscriptionStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionState'>
-    
-
-
-/**
- * Reference to a field of type 'SubscriptionState[]'
- */
-export type ListEnumSubscriptionStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionState[]'>
-    
-
-
-/**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 
@@ -1533,8 +1302,6 @@ export type GlobalOmitConfig = {
   sticky_notes?: Prisma.sticky_notesOmit
   summary?: Prisma.summaryOmit
   users?: Prisma.usersOmit
-  payment_events?: Prisma.payment_eventsOmit
-  user_subscriptions?: Prisma.user_subscriptionsOmit
 }
 
 /* Types for Logging */
