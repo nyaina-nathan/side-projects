@@ -57,9 +57,7 @@ export const ModelName = {
   refresh_tokens: 'refresh_tokens',
   sticky_notes: 'sticky_notes',
   summary: 'summary',
-  users: 'users',
-  payment_events: 'payment_events',
-  user_subscriptions: 'user_subscriptions'
+  users: 'users'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -171,49 +169,12 @@ export const UsersScalarFieldEnum = {
 export type UsersScalarFieldEnum = (typeof UsersScalarFieldEnum)[keyof typeof UsersScalarFieldEnum]
 
 
-export const Payment_eventsScalarFieldEnum = {
-  id: 'id',
-  user_id: 'user_id',
-  paddle_event_id: 'paddle_event_id',
-  event_type: 'event_type',
-  paddle_response: 'paddle_response',
-  created_at: 'created_at'
-} as const
-
-export type Payment_eventsScalarFieldEnum = (typeof Payment_eventsScalarFieldEnum)[keyof typeof Payment_eventsScalarFieldEnum]
-
-
-export const User_subscriptionsScalarFieldEnum = {
-  id: 'id',
-  user_id: 'user_id',
-  paddle_subscription_id: 'paddle_subscription_id',
-  status: 'status',
-  state: 'state',
-  current_period_start: 'current_period_start',
-  current_period_end: 'current_period_end',
-  cancel_at_period_end: 'cancel_at_period_end',
-  last_paddle_sync: 'last_paddle_sync',
-  created_at: 'created_at',
-  updated_at: 'updated_at'
-} as const
-
-export type User_subscriptionsScalarFieldEnum = (typeof User_subscriptionsScalarFieldEnum)[keyof typeof User_subscriptionsScalarFieldEnum]
-
-
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
-
-
-export const NullableJsonNullValueInput = {
-  DbNull: DbNull,
-  JsonNull: JsonNull
-} as const
-
-export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
@@ -230,13 +191,4 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
-
-
-export const JsonNullValueFilter = {
-  DbNull: DbNull,
-  JsonNull: JsonNull,
-  AnyNull: AnyNull
-} as const
-
-export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

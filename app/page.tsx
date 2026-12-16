@@ -146,15 +146,6 @@ function FeatureCard({
   );
 }
 
-function PricingFeature({ children }: { children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-3">
-      <span className="text-neutral-900">✓</span>
-      <span>{children}</span>
-    </li>
-  );
-}
-
 function ScreenshotImage({
   src,
   label,

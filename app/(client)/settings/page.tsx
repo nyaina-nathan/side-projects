@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { SettingsProfileSection } from "@/components/settings/SettingsProfileSection";
-import { SettingsSubscriptionSection } from "@/components/settings/SettingsSubscriptionSection";
 import { requireCurrentUserProfile } from "@/lib/current-user";
-import { getSubscriptionSummary } from "@/services/subscription.services";
 
 export const metadata = {
   title: "Settings · Side projects",
@@ -11,7 +9,6 @@ export const metadata = {
 
 export default async function SettingsPage() {
   const profile = await requireCurrentUserProfile();
-  const subscription = await getSubscriptionSummary(profile.id);
 
   return (
     <div className="flex flex-col gap-10 py-2">
@@ -33,11 +30,6 @@ export default async function SettingsPage() {
       </header>
 
       <SettingsProfileSection profile={profile} />
-      <SettingsSubscriptionSection
-        subscription={subscription}
-        userId={profile.id}
-        userEmail={profile.email}
-      />
     </div>
   );
 }
