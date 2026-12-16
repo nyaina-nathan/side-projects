@@ -49,9 +49,12 @@ export type ProjectDetail = ProjectBase & {
 export type ProjectPageData = ProjectDetail & {
   commits: Commit[];
   sticky_notes: StickyNote[];
+  todos: Todo[];
+  todo_counts: TodoCounts;
 };
 import type { Commit } from "@/types/github.types";
 import type { StickyNote } from "@/types/sticky-note.types";
 import type { Summary } from "@/types/summary.types";
+import type { Todo, TodoCounts } from "@/types/todo.types";
 
 export type { Summary };

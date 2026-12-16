@@ -12,9 +12,10 @@ A **minimalist, document-like layout** that prioritizes context restoration. The
 1. Project identity (title, last updated, GitHub status)
 2. Recent activity (last 5 commits — a quick scan of what changed)
 3. AI summary (context + next steps inferred from commits, docs, and your notes)
-4. Your sticky note (reminders you left for yourself)
-5. Full commit history (detailed timeline for deeper exploration)
-6. Commit diffs (expandable on click — not visible in static mockup)
+4. Todos (project-scoped tasks with status, search, filters, sorting, and optional deadlines)
+5. Your sticky note (reminders you left for yourself)
+6. Full commit history (detailed timeline for deeper exploration)
+7. Commit diffs (expandable on click — not visible in static mockup)
 
 **Design philosophy:**
 - Lots of whitespace — content breathes
@@ -112,7 +113,24 @@ A **minimalist, document-like layout** that prioritizes context restoration. The
       - Arrow positioned absolutely 20px left, 0 top
       - List-style: none (custom bullets)
 
-### 6. Sticky Note Section
+### 6. Todos Section
+- **Title:** "Todos"
+- **Visual treatment:** Grayscale like the rest of the page. Cards use white backgrounds and 1px `#ddd` borders; only the sticky note keeps the yellow accent.
+- **Toolbar:**
+  - Status filter buttons: All, Todo, In Progress, Done. Each shows a count. The active filter is filled dark (`#333`) with white text.
+  - Search input with placeholder "Search todos..." and a 300ms debounce.
+  - Sort select: "Newest" (default) or "Deadline" (nearest first, undated last).
+- **Add todo:** Inline "+ Add todo" control opens a form with a required title, optional description, and optional deadline date input. New todos start in Todo status.
+- **Todo row:**
+  - A status selector on the left moves directly between Todo, In Progress, and Done.
+  - Title and optional description occupy the main area. Completed titles are muted and struck through.
+  - Optional deadline appears as a date-only label. Past deadlines on incomplete todos show "Overdue · [date]" in red. Incomplete todos due today show "Due today"; completed todos never show an overdue warning.
+  - Inline Edit form and a confirmed Delete action.
+- **Filtering behavior:** Filter, search, and sort changes reload the list and counts from the API. Counts respect the search query but ignore the active status filter. Empty states distinguish "no todos yet" from "no matches," with a clear-filters action in the latter.
+- **Form limits:** Title 1–200 characters; description up to 2,000 characters. Editing can clear the deadline or description.
+- **Responsive behavior:** Controls wrap or stack on mobile; rows keep editable content full-width and avoid horizontal scrolling.
+
+### 7. Sticky Note Section
 - **Title:** "Your Note"
 - **Container:** Sticky note box
   - **Background:** Light yellow (#fffbeb)
@@ -131,7 +149,7 @@ A **minimalist, document-like layout** that prioritizes context restoration. The
 - **Text:** "No note yet." (italicized, light gray #999)
 - **Edit link:** Still clickable to add a note
 
-### 7. Full Commit History Section
+### 8. Full Commit History Section
 - **Title:** "Full Commit History"
 - **Container:** No background (transparent), flex column
 - **Commit history item (repeated):**
@@ -200,9 +218,9 @@ A **minimalist, document-like layout** that prioritizes context restoration. The
 
 The information hierarchy is **intentional and must be preserved:**
 
-1. Back link → Project title → Last 5 commits → Summary → Sticky note → Full history
+1. Back link → Project title → Last 5 commits → Summary → Todos → Sticky note → Full history
 
-This order guides the user from "Where am I?" → "What changed?" → "What do I need to know?" → "My notes" → "Dig deeper if needed."
+This order guides the user from "Where am I?" → "What changed?" → "What do I need to know?" → "What do I need to do next?" → "My notes" → "Dig deeper if needed."
 
 ---
 

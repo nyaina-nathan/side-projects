@@ -43,6 +43,11 @@ export type refresh_tokens = Prisma.refresh_tokensModel
  */
 export type sticky_notes = Prisma.sticky_notesModel
 /**
+ * Model todos
+ * 
+ */
+export type todos = Prisma.todosModel
+/**
  * Model summary
  * 
  */

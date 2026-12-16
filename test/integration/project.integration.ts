@@ -9,6 +9,7 @@ import {
   PATCH as patchProject,
 } from "@/app/api/projects/[project_id]/route";
 import { POST as createNote } from "@/app/api/projects/[project_id]/sticky-notes/route";
+import { POST as createTodo } from "@/app/api/projects/[project_id]/todos/route";
 import { prisma } from "@/lib/prisma";
 import { truncateAll } from "./db";
 import {
@@ -335,7 +336,7 @@ describe("PATCH /api/projects/{id}", () => {
 });
 
 describe("DELETE /api/projects/{id}", () => {
-  it("deletes the project and cascades to sticky notes", async () => {
+  it("deletes the project and cascades to sticky notes and todos", async () => {
     const user = await registerUser();
     const { project } = await createProjectFor(user);
 
@@ -343,6 +344,13 @@ describe("DELETE /api/projects/{id}", () => {
       jsonRequest(`/api/projects/${project.id}/sticky-notes`, {
         cookie: user.accessCookie,
         body: { content: "note" },
+      }),
+      projectParams(project.id),
+    );
+    await createTodo(
+      jsonRequest(`/api/projects/${project.id}/todos`, {
+        cookie: user.accessCookie,
+        body: { title: "todo" },
       }),
       projectParams(project.id),
     );
@@ -363,6 +371,11 @@ describe("DELETE /api/projects/{id}", () => {
       where: { project_id: project.id },
     });
     expect(notes).toHaveLength(0);
+
+    const todos = await prisma.todos.findMany({
+      where: { project_id: project.id },
+    });
+    expect(todos).toHaveLength(0);
   });
 
   it("returns 403 for another user's project", async () => {

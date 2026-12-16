@@ -195,6 +195,7 @@ export type projectsWhereInput = {
   users?: Prisma.XOR<Prisma.UsersScalarRelationFilter, Prisma.usersWhereInput>
   sticky_notes?: Prisma.Sticky_notesListRelationFilter
   summary?: Prisma.SummaryListRelationFilter
+  todos?: Prisma.TodosListRelationFilter
 }
 
 export type projectsOrderByWithRelationInput = {
@@ -209,6 +210,7 @@ export type projectsOrderByWithRelationInput = {
   users?: Prisma.usersOrderByWithRelationInput
   sticky_notes?: Prisma.sticky_notesOrderByRelationAggregateInput
   summary?: Prisma.summaryOrderByRelationAggregateInput
+  todos?: Prisma.todosOrderByRelationAggregateInput
 }
 
 export type projectsWhereUniqueInput = Prisma.AtLeast<{
@@ -226,6 +228,7 @@ export type projectsWhereUniqueInput = Prisma.AtLeast<{
   users?: Prisma.XOR<Prisma.UsersScalarRelationFilter, Prisma.usersWhereInput>
   sticky_notes?: Prisma.Sticky_notesListRelationFilter
   summary?: Prisma.SummaryListRelationFilter
+  todos?: Prisma.TodosListRelationFilter
 }, "id">
 
 export type projectsOrderByWithAggregationInput = {
@@ -263,6 +266,7 @@ export type projectsCreateInput = {
   users: Prisma.usersCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesCreateNestedManyWithoutProjectsInput
   summary?: Prisma.summaryCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsUncheckedCreateInput = {
@@ -276,6 +280,7 @@ export type projectsUncheckedCreateInput = {
   github_connections?: Prisma.github_connectionsUncheckedCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesUncheckedCreateNestedManyWithoutProjectsInput
   summary?: Prisma.summaryUncheckedCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosUncheckedCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsUpdateInput = {
@@ -289,6 +294,7 @@ export type projectsUpdateInput = {
   users?: Prisma.usersUpdateOneRequiredWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsUncheckedUpdateInput = {
@@ -302,6 +308,7 @@ export type projectsUncheckedUpdateInput = {
   github_connections?: Prisma.github_connectionsUncheckedUpdateOneWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUncheckedUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUncheckedUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUncheckedUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsCreateManyInput = {
@@ -414,6 +421,20 @@ export type projectsUpdateOneRequiredWithoutSticky_notesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.projectsUpdateToOneWithWhereWithoutSticky_notesInput, Prisma.projectsUpdateWithoutSticky_notesInput>, Prisma.projectsUncheckedUpdateWithoutSticky_notesInput>
 }
 
+export type projectsCreateNestedOneWithoutTodosInput = {
+  create?: Prisma.XOR<Prisma.projectsCreateWithoutTodosInput, Prisma.projectsUncheckedCreateWithoutTodosInput>
+  connectOrCreate?: Prisma.projectsCreateOrConnectWithoutTodosInput
+  connect?: Prisma.projectsWhereUniqueInput
+}
+
+export type projectsUpdateOneRequiredWithoutTodosNestedInput = {
+  create?: Prisma.XOR<Prisma.projectsCreateWithoutTodosInput, Prisma.projectsUncheckedCreateWithoutTodosInput>
+  connectOrCreate?: Prisma.projectsCreateOrConnectWithoutTodosInput
+  upsert?: Prisma.projectsUpsertWithoutTodosInput
+  connect?: Prisma.projectsWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.projectsUpdateToOneWithWhereWithoutTodosInput, Prisma.projectsUpdateWithoutTodosInput>, Prisma.projectsUncheckedUpdateWithoutTodosInput>
+}
+
 export type projectsCreateNestedOneWithoutSummaryInput = {
   create?: Prisma.XOR<Prisma.projectsCreateWithoutSummaryInput, Prisma.projectsUncheckedCreateWithoutSummaryInput>
   connectOrCreate?: Prisma.projectsCreateOrConnectWithoutSummaryInput
@@ -480,6 +501,7 @@ export type projectsCreateWithoutCommitsInput = {
   users: Prisma.usersCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesCreateNestedManyWithoutProjectsInput
   summary?: Prisma.summaryCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsUncheckedCreateWithoutCommitsInput = {
@@ -492,6 +514,7 @@ export type projectsUncheckedCreateWithoutCommitsInput = {
   github_connections?: Prisma.github_connectionsUncheckedCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesUncheckedCreateNestedManyWithoutProjectsInput
   summary?: Prisma.summaryUncheckedCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosUncheckedCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsCreateOrConnectWithoutCommitsInput = {
@@ -520,6 +543,7 @@ export type projectsUpdateWithoutCommitsInput = {
   users?: Prisma.usersUpdateOneRequiredWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsUncheckedUpdateWithoutCommitsInput = {
@@ -532,6 +556,7 @@ export type projectsUncheckedUpdateWithoutCommitsInput = {
   github_connections?: Prisma.github_connectionsUncheckedUpdateOneWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUncheckedUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUncheckedUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUncheckedUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsCreateWithoutGithub_connectionsInput = {
@@ -544,6 +569,7 @@ export type projectsCreateWithoutGithub_connectionsInput = {
   users: Prisma.usersCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesCreateNestedManyWithoutProjectsInput
   summary?: Prisma.summaryCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsUncheckedCreateWithoutGithub_connectionsInput = {
@@ -556,6 +582,7 @@ export type projectsUncheckedCreateWithoutGithub_connectionsInput = {
   commits?: Prisma.commitsUncheckedCreateNestedManyWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesUncheckedCreateNestedManyWithoutProjectsInput
   summary?: Prisma.summaryUncheckedCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosUncheckedCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsCreateOrConnectWithoutGithub_connectionsInput = {
@@ -584,6 +611,7 @@ export type projectsUpdateWithoutGithub_connectionsInput = {
   users?: Prisma.usersUpdateOneRequiredWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsUncheckedUpdateWithoutGithub_connectionsInput = {
@@ -596,6 +624,7 @@ export type projectsUncheckedUpdateWithoutGithub_connectionsInput = {
   commits?: Prisma.commitsUncheckedUpdateManyWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUncheckedUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUncheckedUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUncheckedUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsCreateWithoutSticky_notesInput = {
@@ -608,6 +637,7 @@ export type projectsCreateWithoutSticky_notesInput = {
   github_connections?: Prisma.github_connectionsCreateNestedOneWithoutProjectsInput
   users: Prisma.usersCreateNestedOneWithoutProjectsInput
   summary?: Prisma.summaryCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsUncheckedCreateWithoutSticky_notesInput = {
@@ -620,6 +650,7 @@ export type projectsUncheckedCreateWithoutSticky_notesInput = {
   commits?: Prisma.commitsUncheckedCreateNestedManyWithoutProjectsInput
   github_connections?: Prisma.github_connectionsUncheckedCreateNestedOneWithoutProjectsInput
   summary?: Prisma.summaryUncheckedCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosUncheckedCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsCreateOrConnectWithoutSticky_notesInput = {
@@ -648,6 +679,7 @@ export type projectsUpdateWithoutSticky_notesInput = {
   github_connections?: Prisma.github_connectionsUpdateOneWithoutProjectsNestedInput
   users?: Prisma.usersUpdateOneRequiredWithoutProjectsNestedInput
   summary?: Prisma.summaryUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsUncheckedUpdateWithoutSticky_notesInput = {
@@ -659,6 +691,75 @@ export type projectsUncheckedUpdateWithoutSticky_notesInput = {
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   commits?: Prisma.commitsUncheckedUpdateManyWithoutProjectsNestedInput
   github_connections?: Prisma.github_connectionsUncheckedUpdateOneWithoutProjectsNestedInput
+  summary?: Prisma.summaryUncheckedUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUncheckedUpdateManyWithoutProjectsNestedInput
+}
+
+export type projectsCreateWithoutTodosInput = {
+  id?: string
+  title: string
+  description?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  commits?: Prisma.commitsCreateNestedManyWithoutProjectsInput
+  github_connections?: Prisma.github_connectionsCreateNestedOneWithoutProjectsInput
+  users: Prisma.usersCreateNestedOneWithoutProjectsInput
+  sticky_notes?: Prisma.sticky_notesCreateNestedManyWithoutProjectsInput
+  summary?: Prisma.summaryCreateNestedManyWithoutProjectsInput
+}
+
+export type projectsUncheckedCreateWithoutTodosInput = {
+  id?: string
+  user_id: string
+  title: string
+  description?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  commits?: Prisma.commitsUncheckedCreateNestedManyWithoutProjectsInput
+  github_connections?: Prisma.github_connectionsUncheckedCreateNestedOneWithoutProjectsInput
+  sticky_notes?: Prisma.sticky_notesUncheckedCreateNestedManyWithoutProjectsInput
+  summary?: Prisma.summaryUncheckedCreateNestedManyWithoutProjectsInput
+}
+
+export type projectsCreateOrConnectWithoutTodosInput = {
+  where: Prisma.projectsWhereUniqueInput
+  create: Prisma.XOR<Prisma.projectsCreateWithoutTodosInput, Prisma.projectsUncheckedCreateWithoutTodosInput>
+}
+
+export type projectsUpsertWithoutTodosInput = {
+  update: Prisma.XOR<Prisma.projectsUpdateWithoutTodosInput, Prisma.projectsUncheckedUpdateWithoutTodosInput>
+  create: Prisma.XOR<Prisma.projectsCreateWithoutTodosInput, Prisma.projectsUncheckedCreateWithoutTodosInput>
+  where?: Prisma.projectsWhereInput
+}
+
+export type projectsUpdateToOneWithWhereWithoutTodosInput = {
+  where?: Prisma.projectsWhereInput
+  data: Prisma.XOR<Prisma.projectsUpdateWithoutTodosInput, Prisma.projectsUncheckedUpdateWithoutTodosInput>
+}
+
+export type projectsUpdateWithoutTodosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commits?: Prisma.commitsUpdateManyWithoutProjectsNestedInput
+  github_connections?: Prisma.github_connectionsUpdateOneWithoutProjectsNestedInput
+  users?: Prisma.usersUpdateOneRequiredWithoutProjectsNestedInput
+  sticky_notes?: Prisma.sticky_notesUpdateManyWithoutProjectsNestedInput
+  summary?: Prisma.summaryUpdateManyWithoutProjectsNestedInput
+}
+
+export type projectsUncheckedUpdateWithoutTodosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commits?: Prisma.commitsUncheckedUpdateManyWithoutProjectsNestedInput
+  github_connections?: Prisma.github_connectionsUncheckedUpdateOneWithoutProjectsNestedInput
+  sticky_notes?: Prisma.sticky_notesUncheckedUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUncheckedUpdateManyWithoutProjectsNestedInput
 }
 
@@ -672,6 +773,7 @@ export type projectsCreateWithoutSummaryInput = {
   github_connections?: Prisma.github_connectionsCreateNestedOneWithoutProjectsInput
   users: Prisma.usersCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsUncheckedCreateWithoutSummaryInput = {
@@ -684,6 +786,7 @@ export type projectsUncheckedCreateWithoutSummaryInput = {
   commits?: Prisma.commitsUncheckedCreateNestedManyWithoutProjectsInput
   github_connections?: Prisma.github_connectionsUncheckedCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesUncheckedCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosUncheckedCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsCreateOrConnectWithoutSummaryInput = {
@@ -712,6 +815,7 @@ export type projectsUpdateWithoutSummaryInput = {
   github_connections?: Prisma.github_connectionsUpdateOneWithoutProjectsNestedInput
   users?: Prisma.usersUpdateOneRequiredWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsUncheckedUpdateWithoutSummaryInput = {
@@ -724,6 +828,7 @@ export type projectsUncheckedUpdateWithoutSummaryInput = {
   commits?: Prisma.commitsUncheckedUpdateManyWithoutProjectsNestedInput
   github_connections?: Prisma.github_connectionsUncheckedUpdateOneWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUncheckedUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUncheckedUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsCreateWithoutUsersInput = {
@@ -736,6 +841,7 @@ export type projectsCreateWithoutUsersInput = {
   github_connections?: Prisma.github_connectionsCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesCreateNestedManyWithoutProjectsInput
   summary?: Prisma.summaryCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsUncheckedCreateWithoutUsersInput = {
@@ -748,6 +854,7 @@ export type projectsUncheckedCreateWithoutUsersInput = {
   github_connections?: Prisma.github_connectionsUncheckedCreateNestedOneWithoutProjectsInput
   sticky_notes?: Prisma.sticky_notesUncheckedCreateNestedManyWithoutProjectsInput
   summary?: Prisma.summaryUncheckedCreateNestedManyWithoutProjectsInput
+  todos?: Prisma.todosUncheckedCreateNestedManyWithoutProjectsInput
 }
 
 export type projectsCreateOrConnectWithoutUsersInput = {
@@ -806,6 +913,7 @@ export type projectsUpdateWithoutUsersInput = {
   github_connections?: Prisma.github_connectionsUpdateOneWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsUncheckedUpdateWithoutUsersInput = {
@@ -818,6 +926,7 @@ export type projectsUncheckedUpdateWithoutUsersInput = {
   github_connections?: Prisma.github_connectionsUncheckedUpdateOneWithoutProjectsNestedInput
   sticky_notes?: Prisma.sticky_notesUncheckedUpdateManyWithoutProjectsNestedInput
   summary?: Prisma.summaryUncheckedUpdateManyWithoutProjectsNestedInput
+  todos?: Prisma.todosUncheckedUpdateManyWithoutProjectsNestedInput
 }
 
 export type projectsUncheckedUpdateManyWithoutUsersInput = {
@@ -837,12 +946,14 @@ export type ProjectsCountOutputType = {
   commits: number
   sticky_notes: number
   summary: number
+  todos: number
 }
 
 export type ProjectsCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   commits?: boolean | ProjectsCountOutputTypeCountCommitsArgs
   sticky_notes?: boolean | ProjectsCountOutputTypeCountSticky_notesArgs
   summary?: boolean | ProjectsCountOutputTypeCountSummaryArgs
+  todos?: boolean | ProjectsCountOutputTypeCountTodosArgs
 }
 
 /**
@@ -876,6 +987,13 @@ export type ProjectsCountOutputTypeCountSummaryArgs<ExtArgs extends runtime.Type
   where?: Prisma.summaryWhereInput
 }
 
+/**
+ * ProjectsCountOutputType without action
+ */
+export type ProjectsCountOutputTypeCountTodosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.todosWhereInput
+}
+
 
 export type projectsSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -889,6 +1007,7 @@ export type projectsSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   sticky_notes?: boolean | Prisma.projects$sticky_notesArgs<ExtArgs>
   summary?: boolean | Prisma.projects$summaryArgs<ExtArgs>
+  todos?: boolean | Prisma.projects$todosArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectsCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["projects"]>
 
@@ -928,6 +1047,7 @@ export type projectsInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   users?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   sticky_notes?: boolean | Prisma.projects$sticky_notesArgs<ExtArgs>
   summary?: boolean | Prisma.projects$summaryArgs<ExtArgs>
+  todos?: boolean | Prisma.projects$todosArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectsCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type projectsIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -945,6 +1065,7 @@ export type $projectsPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     users: Prisma.$usersPayload<ExtArgs>
     sticky_notes: Prisma.$sticky_notesPayload<ExtArgs>[]
     summary: Prisma.$summaryPayload<ExtArgs>[]
+    todos: Prisma.$todosPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1352,6 +1473,7 @@ export interface Prisma__projectsClient<T, Null = never, ExtArgs extends runtime
   users<T extends Prisma.usersDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.usersDefaultArgs<ExtArgs>>): Prisma.Prisma__usersClient<runtime.Types.Result.GetResult<Prisma.$usersPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   sticky_notes<T extends Prisma.projects$sticky_notesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.projects$sticky_notesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$sticky_notesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   summary<T extends Prisma.projects$summaryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.projects$summaryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$summaryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  todos<T extends Prisma.projects$todosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.projects$todosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$todosPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1876,6 +1998,30 @@ export type projects$summaryArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.SummaryScalarFieldEnum | Prisma.SummaryScalarFieldEnum[]
+}
+
+/**
+ * projects.todos
+ */
+export type projects$todosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the todos
+   */
+  select?: Prisma.todosSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the todos
+   */
+  omit?: Prisma.todosOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.todosInclude<ExtArgs> | null
+  where?: Prisma.todosWhereInput
+  orderBy?: Prisma.todosOrderByWithRelationInput | Prisma.todosOrderByWithRelationInput[]
+  cursor?: Prisma.todosWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TodosScalarFieldEnum | Prisma.TodosScalarFieldEnum[]
 }
 
 /**

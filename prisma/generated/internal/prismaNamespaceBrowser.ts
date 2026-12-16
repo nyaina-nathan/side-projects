@@ -56,6 +56,7 @@ export const ModelName = {
   projects: 'projects',
   refresh_tokens: 'refresh_tokens',
   sticky_notes: 'sticky_notes',
+  todos: 'todos',
   summary: 'summary',
   users: 'users'
 } as const
@@ -140,6 +141,20 @@ export const Sticky_notesScalarFieldEnum = {
 } as const
 
 export type Sticky_notesScalarFieldEnum = (typeof Sticky_notesScalarFieldEnum)[keyof typeof Sticky_notesScalarFieldEnum]
+
+
+export const TodosScalarFieldEnum = {
+  id: 'id',
+  project_id: 'project_id',
+  title: 'title',
+  description: 'description',
+  status: 'status',
+  deadline: 'deadline',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type TodosScalarFieldEnum = (typeof TodosScalarFieldEnum)[keyof typeof TodosScalarFieldEnum]
 
 
 export const SummaryScalarFieldEnum = {

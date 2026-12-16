@@ -29,6 +29,8 @@ tags:
     description: CRUD for the authenticated user's projects.
   - name: Sticky Notes
     description: Freeform "note to future self" entries attached to a project.
+  - name: Todos
+    description: Project-scoped tasks with status, search, filtering, sorting, and optional deadlines.
   - name: Summaries
     description: AI-generated project summaries and their history.
   - name: GitHub
@@ -435,6 +437,130 @@ paths:
       responses:
         '204':
           description: Sticky note deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /projects/{project_id}/todos:
+    get:
+      tags: [Todos]
+      operationId: listTodos
+      summary: List a project's todos
+      description: |
+        Returns the project's todos. By default they are ordered newest first.
+        `q` performs a case-insensitive partial match on title and description.
+        `status` narrows the returned todos. `counts` respects `q` but ignores
+        `status`, so the counts describe the results available under each
+        status tab for the current search.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+        - $ref: '#/components/parameters/TodoStatusFilter'
+        - $ref: '#/components/parameters/TodoSearch'
+        - $ref: '#/components/parameters/TodoSortQuery'
+      responses:
+        '200':
+          description: The matching todos and per-status counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [Todos]
+      operationId: createTodo
+      summary: Create a todo
+      description: Creates a todo in `todo` status.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTodoRequest'
+      responses:
+        '201':
+          description: Todo created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /todos/{id}:
+    patch:
+      tags: [Todos]
+      operationId: updateTodo
+      summary: Update a todo
+      description: |
+        Partially updates a todo. At least one field is required. Omitting a
+        field leaves it unchanged. Sending `null` for `description` or
+        `deadline` clears it; an empty description string also clears it.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTodoRequest'
+      responses:
+        '200':
+          description: The updated todo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Todos]
+      operationId: deleteTodo
+      summary: Delete a todo
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204':
+          description: Todo deleted.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -860,6 +986,33 @@ components:
       schema:
         type: string
         example: side
+    TodoStatusFilter:
+      name: status
+      in: query
+      required: false
+      description: Return only todos with this status. Omit to return all statuses.
+      schema:
+        $ref: '#/components/schemas/TodoStatus'
+    TodoSearch:
+      name: q
+      in: query
+      required: false
+      description: Case-insensitive partial match on the todo title or description.
+      schema:
+        type: string
+        maxLength: 200
+        example: auth
+    TodoSortQuery:
+      name: sort
+      in: query
+      required: false
+      description: |
+        `newest` orders by creation date descending. `deadline` orders by
+        nearest deadline first, with undated todos last.
+      schema:
+        type: string
+        enum: [newest, deadline]
+        default: newest
 
   responses:
     Unauthorized:
@@ -1301,6 +1454,98 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StickyNote'
+
+    TodoStatus:
+      type: string
+      enum: [todo, in_progress, done]
+
+    Todo:
+      type: object
+      required: [id, title, description, status, deadline, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+        status:
+          $ref: '#/components/schemas/TodoStatus'
+        deadline:
+          type: [string, 'null']
+          format: date
+          description: Optional calendar date (`YYYY-MM-DD`), with no time or timezone.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    TodoCounts:
+      type: object
+      required: [all, todo, in_progress, done]
+      properties:
+        all:
+          type: integer
+          minimum: 0
+        todo:
+          type: integer
+          minimum: 0
+        in_progress:
+          type: integer
+          minimum: 0
+        done:
+          type: integer
+          minimum: 0
+
+    TodoList:
+      type: object
+      required: [todos, counts]
+      properties:
+        todos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Todo'
+        counts:
+          $ref: '#/components/schemas/TodoCounts'
+
+    CreateTodoRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+        deadline:
+          type: [string, 'null']
+          format: date
+
+    UpdateTodoRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+        status:
+          $ref: '#/components/schemas/TodoStatus'
+        deadline:
+          type: [string, 'null']
+          format: date
 
     Summary:
       type: object
