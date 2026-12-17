@@ -67,6 +67,7 @@ Side Projects helps developers pick up their side projects where they left off. 
    | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | OpenRouter credentials and model used for summaries |
    | `SUMMARY_DAILY_LIMIT` | Maximum manual summary generations per user/project per day (default `10`) |
    | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary credentials for image uploads |
+   | `CRON_SECRET` | Secret that authorizes Vercel Cron requests, sent as `Authorization: Bearer <CRON_SECRET>` |
 
 3. Set up the database schema. You can apply the SQL schema used by the test suite:
 
@@ -103,6 +104,20 @@ Side Projects helps developers pick up their side projects where they left off. 
 | `npm run test:all` | Run unit and integration tests |
 | `npm run test:coverage` | Run unit tests with coverage |
 | `npm run test:coverage:all` | Run all tests with coverage |
+
+## Cron jobs
+
+[`vercel.json`](vercel.json) schedules `GET /api/cron/github-sync` once a day at **00:00 UTC** (`0 0 * * *`). The route syncs commits for every active GitHub connection. Connections in an error state are skipped until the user reconnects GitHub.
+
+Set `CRON_SECRET` in the Vercel project's environment variables. Vercel sends it automatically as `Authorization: Bearer <CRON_SECRET>` when invoking the cron job, and the route rejects requests without it. Cron jobs only run for production deployments.
+
+To trigger the route locally:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/github-sync
+```
+
+The route processes connections with bounded concurrency and has a 60-second execution limit.
 
 ## Testing
 
