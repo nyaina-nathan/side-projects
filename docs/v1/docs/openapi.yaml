@@ -1095,6 +1095,30 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /open-todos:
+    get:
+      tags: [Stats]
+      operationId: getOpenTodos
+      summary: Get open todo counts across the authenticated user's projects
+      description: |
+        Returns the total number of open todos (`todo` and `in_progress`) for
+        the authenticated user and the projects that have at least one open
+        todo. Projects are ordered by open todo count descending, then title
+        ascending. Completed todos are excluded.
+      security:
+        - apiKeyAuth: []
+      responses:
+        '200':
+          description: The user's open todos grouped by project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenTodosSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1683,6 +1707,31 @@ components:
           oneOf:
             - $ref: '#/components/schemas/MostWorkedProject'
             - type: 'null'
+
+    OpenTodoProject:
+      type: object
+      required: [id, title, open_todo_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        open_todo_count:
+          type: integer
+          minimum: 1
+
+    OpenTodosSummary:
+      type: object
+      required: [total_open_todos, projects]
+      properties:
+        total_open_todos:
+          type: integer
+          minimum: 0
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenTodoProject'
 
     GithubConnectionStatusValue:
       type: string
