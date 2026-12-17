@@ -149,12 +149,15 @@ Auth required — reads the `access_token` cookie. Lists the authenticated user'
       "description": "...",
       "created_at": "2026-09-14T10:00:00Z",
       "updated_at": "2026-09-14T10:00:00Z",
-      "has_github_connection": true
+      "has_github_connection": true,
+      "group": { "id": "uuid", "title": "Study Buddy" }
     }
   ],
   "total": 4
 }
 ```
+
+Each project's `group` is either `{ id, title }` for its project group or `null` when it is ungrouped.
 
 ---
 
@@ -183,6 +186,7 @@ Auth required — reads the `access_token` cookie. Returns the project plus its 
   "description": "...",
   "created_at": "2026-09-14T10:00:00Z",
   "updated_at": "2026-09-14T10:00:00Z",
+  "group": { "id": "uuid", "title": "Study Buddy" },
   "github_connection": {
     "connected": true,
     "repo_owner": "adadev",
@@ -217,13 +221,127 @@ Auth required — reads the `access_token` cookie. Partially updates the project
 ---
 
 ### `DELETE /api/projects/{project_id}`
-Auth required — reads the `access_token` cookie. Cascades to sticky notes, todos, summaries, and the GitHub connection.
+Auth required — reads the `access_token` cookie. Cascades to sticky notes, todos, summaries, the GitHub connection, and any project group membership.
 
 **Response `204`**
 
 ---
 
-## 3. Sticky Notes
+## 3. Project Groups
+
+Project groups bundle related projects that live in separate repositories (for example a backend and a frontend). A group belongs to one user and can hold many projects. **A project can belong to at most one group.** Deleting a group removes its memberships but leaves the projects intact; deleting a project removes its membership.
+
+Groups are stored in `project_groups` and memberships in `project_group_projects` (`group_id`, `project_id`, `added_at`, with `project_id` unique).
+
+### `GET /api/project-groups`
+Auth required — reads the `access_token` cookie. Lists the authenticated user's groups, newest first (`created_at` desc).
+
+**Query params:** `?limit=20&offset=0&title=web`
+
+`limit` and `offset` default to `20` and `0`; invalid values fall back to those defaults. `title` is optional and performs a case-insensitive partial match on the group title.
+
+**Response `200`**
+```json
+{
+  "groups": [
+    {
+      "id": "uuid",
+      "title": "Study Buddy",
+      "description": "Backend and frontend repos.",
+      "created_at": "2026-09-14T10:00:00Z",
+      "updated_at": "2026-09-14T10:00:00Z",
+      "project_count": 2,
+      "total_commit_count": 45
+    }
+  ],
+  "total": 1
+}
+```
+
+### `POST /api/project-groups`
+Auth required — reads the `access_token` cookie.
+
+**Request**
+```json
+{ "title": "Study Buddy", "description": "Backend and frontend repos." }
+```
+
+`title` is trimmed before use. If the user already has a group with the same title (case-insensitive exact match), the request fails with `409`.
+
+**Response `201`** — single group base object (`id`, `title`, `description`, `created_at`, `updated_at`).
+
+**Errors:** `409` duplicate title, `422` invalid input.
+
+### `GET /api/project-groups/{group_id}`
+Auth required — reads the `access_token` cookie. Returns the group plus its member projects and their combined commit count.
+
+**Response `200`**
+```json
+{
+  "id": "uuid",
+  "title": "Study Buddy",
+  "description": "Backend and frontend repos.",
+  "created_at": "2026-09-14T10:00:00Z",
+  "updated_at": "2026-09-14T10:00:00Z",
+  "projects": [
+    {
+      "id": "uuid",
+      "title": "study-buddy-api",
+      "description": "...",
+      "created_at": "2026-09-14T10:00:00Z",
+      "updated_at": "2026-09-14T10:00:00Z",
+      "has_github_connection": true,
+      "group": { "id": "uuid", "title": "Study Buddy" },
+      "commit_count": 30
+    }
+  ],
+  "total_commit_count": 30
+}
+```
+
+**Errors:** `403` not the group owner, `404` not found.
+
+### `PATCH /api/project-groups/{group_id}`
+Auth required — reads the `access_token` cookie. Partially updates the group.
+
+**Request** (partial)
+```json
+{ "title": "Renamed group" }
+```
+
+`title` is trimmed and must be unique per user (case-insensitive), otherwise `409`. An empty string `description` clears it; omitting `description` leaves it unchanged. At least one field is required.
+
+**Response `200`** — updated group base object.
+
+### `DELETE /api/project-groups/{group_id}`
+Auth required — reads the `access_token` cookie. Removes the group and its memberships; the projects themselves remain.
+
+**Response `204`**
+
+### `POST /api/project-groups/{group_id}/projects/{project_id}`
+Auth required — reads the `access_token` cookie. Adds one of the user's projects to the group. No request body.
+
+**Response `201`**
+```json
+{
+  "group_id": "uuid",
+  "project_id": "uuid",
+  "added_at": "2026-09-14T10:05:00Z"
+}
+```
+
+**Errors:** `403` group or project belongs to another user, `404` group or project not found, `409` the project already belongs to this or another group.
+
+### `DELETE /api/project-groups/{group_id}/projects/{project_id}`
+Auth required — reads the `access_token` cookie. Removes the project from the group; the project itself is not deleted.
+
+**Response `204`**
+
+**Errors:** `403` group or project belongs to another user, `404` group or project not found, or the project is not in this group.
+
+---
+
+## 4. Sticky Notes
 
 ### `GET /api/projects/{project_id}/sticky-notes`
 Auth required — reads the `access_token` cookie. Returns the project's sticky notes, newest first (`created_at` desc).
@@ -264,7 +382,7 @@ Auth required — reads the `access_token` cookie.
 
 ---
 
-## 4. Todos
+## 5. Todos
 
 Todos belong to a project and have a `status` of `todo`, `in_progress`, or `done`. `deadline` is an optional calendar date (`YYYY-MM-DD`) with no time or timezone.
 
@@ -331,7 +449,7 @@ Auth required — reads the `access_token` cookie.
 
 ---
 
-## 5. Summaries
+## 6. Summaries
 
 Summaries are a history log (one row per regeneration). The app always shows the latest one; older ones are kept for reference.
 
@@ -373,7 +491,7 @@ Subject to a daily rate limit on manual triggers (server-enforced backstop again
 
 ---
 
-## 6. GitHub Integration
+## 7. GitHub Integration
 
 Uses a GitHub App (installation-based), not a plain OAuth App — see schema notes. The install step is the one user-facing "permission ask"; everything after is silent, server-side token minting.
 
@@ -514,7 +632,7 @@ Disconnects. Does not uninstall the GitHub App on GitHub's side (the user does t
 
 ---
 
-## 7. Common Error Shape
+## 8. Common Error Shape
 
 All error responses follow the same envelope:
 

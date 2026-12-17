@@ -13,6 +13,7 @@ Side Projects helps developers pick up their side projects where they left off. 
 - **Authentication & profile** — email/password sign-up and login with JWT access tokens and rotating refresh tokens stored in HTTP-only cookies. Update your profile and upload/crop a profile picture.
 - **Dashboard** — view all projects with commit counts, total projects/commits, your most-worked project, and quick project search.
 - **Projects** — create, edit, and delete projects. Each project title is unique per user (case-insensitive).
+- **Project groups** — bundle related projects (for example a backend and frontend repo) into one group with its own detail page and combined commit count. Each project belongs to at most one group; deleting a group keeps its projects.
 - **Todos** — per-project todos with `todo`, `in_progress`, and `done` statuses, optional deadlines, search, status filtering, and sorting by newest or nearest deadline.
 - **Sticky notes** — keep a per-project "note to future self" that feeds into the AI summary.
 - **GitHub App integration** — install the GitHub App, list accessible repositories, connect one repository per project, sync commit history, and browse persisted commits.
@@ -123,6 +124,7 @@ All API routes live under `app/api/` and return JSON unless noted. Authenticatio
 | --- | --- |
 | Auth | `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/auth/refresh`, `GET`/`PATCH /api/auth/me` |
 | Projects | `GET`/`POST /api/projects`, `GET`/`PATCH`/`DELETE /api/projects/{project_id}` |
+| Project groups | `GET`/`POST /api/project-groups`, `GET`/`PATCH`/`DELETE /api/project-groups/{group_id}`, `POST`/`DELETE /api/project-groups/{group_id}/projects/{project_id}` |
 | Sticky notes | `GET`/`POST /api/projects/{project_id}/sticky-notes`, `PATCH`/`DELETE /api/sticky-notes/{id}` |
 | Todos | `GET`/`POST /api/projects/{project_id}/todos`, `PATCH`/`DELETE /api/todos/{id}` |
 | Summaries | `GET /api/projects/{project_id}/summaries`, `GET .../summaries/latest`, `POST .../summaries/prepare`, `POST .../summaries/generate` |
