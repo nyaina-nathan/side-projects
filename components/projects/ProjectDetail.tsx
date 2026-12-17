@@ -110,6 +110,14 @@ export function ProjectDetail({ project }: { project: ProjectPageData }) {
         <div className="flex flex-col gap-2 text-[13px] text-[#999] sm:flex-row sm:gap-6">
           <span>Last updated: {formatDate(project.updated_at, true)}</span>
           {project.github_connection ? <span>🐙 GitHub connected</span> : null}
+          {project.group ? (
+            <Link
+              href={`/groups/${project.group.id}`}
+              className="underline-offset-4 hover:text-[#333] hover:underline"
+            >
+              Group: {project.group.title}
+            </Link>
+          ) : null}
         </div>
         {project.github_connection ? (
           <SyncProjectButton projectId={project.id} />
