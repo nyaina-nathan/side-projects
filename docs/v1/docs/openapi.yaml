@@ -27,6 +27,8 @@ tags:
     description: Registration, login, token refresh, logout, and the current user.
   - name: Projects
     description: CRUD for the authenticated user's projects.
+  - name: Project Groups
+    description: CRUD for groups that hold related projects, and group membership management. A project belongs to at most one group.
   - name: Sticky Notes
     description: Freeform "note to future self" entries attached to a project.
   - name: Todos
@@ -255,6 +257,199 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /project-groups:
+    get:
+      tags: [Project Groups]
+      operationId: listProjectGroups
+      summary: List the authenticated user's project groups
+      description: |
+        Returns the authenticated user's project groups. `limit` and `offset`
+        default to `20` and `0`; invalid values fall back to those defaults.
+        `title` performs a case-insensitive partial match. Newest first.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/SearchGroupTitle'
+      responses:
+        '200':
+          description: A paginated list of project groups.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGroupList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [Project Groups]
+      operationId: createProjectGroup
+      summary: Create a project group
+      description: |
+        `title` is trimmed before use. If the user already has a group with the
+        same title (case-insensitive exact match), the request fails with `409`.
+      security:
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectGroupRequest'
+      responses:
+        '201':
+          description: Project group created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGroupBase'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /project-groups/{group_id}:
+    get:
+      tags: [Project Groups]
+      operationId: getProjectGroup
+      summary: Get a project group with its projects
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathGroupId'
+      responses:
+        '200':
+          description: The project group, its projects, and combined commit count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGroupDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [Project Groups]
+      operationId: updateProjectGroup
+      summary: Update a project group
+      description: |
+        Partially updates the group. `title` is trimmed and must be unique per
+        user (case-insensitive). Providing `description` as an empty string
+        clears it; omitting it leaves it unchanged. At least one field is
+        required.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathGroupId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectGroupRequest'
+      responses:
+        '200':
+          description: The updated project group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGroupBase'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Project Groups]
+      operationId: deleteProjectGroup
+      summary: Delete a project group
+      description: Cascades to the group's memberships. The projects themselves are not deleted.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathGroupId'
+      responses:
+        '204':
+          description: Project group deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /project-groups/{group_id}/projects/{project_id}:
+    post:
+      tags: [Project Groups]
+      operationId: addProjectToGroup
+      summary: Add a project to a project group
+      description: |
+        Adds one of the authenticated user's projects to the group. A project
+        can belong to at most one group: if it is already in this group or
+        another group, the request fails with `409`.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathGroupId'
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '201':
+          description: Project added to the group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGroupMembership'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Project Groups]
+      operationId: removeProjectFromGroup
+      summary: Remove a project from a project group
+      description: Removes the membership. The project itself is not deleted.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PathGroupId'
+        - $ref: '#/components/parameters/PathProjectId'
+      responses:
+        '204':
+          description: Project removed from the group.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /projects/{project_id}:
     get:
       tags: [Projects]
@@ -320,7 +515,7 @@ paths:
       tags: [Projects]
       operationId: deleteProject
       summary: Delete a project
-      description: Cascades to sticky notes, summaries, the GitHub connection, and synced commits.
+      description: Cascades to sticky notes, summaries, the GitHub connection, synced commits, and any project group membership.
       security:
         - apiKeyAuth: []
       parameters:
@@ -930,6 +1125,14 @@ components:
       schema:
         type: string
         format: uuid
+    PathGroupId:
+      name: group_id
+      in: path
+      required: true
+      description: Project group UUID.
+      schema:
+        type: string
+        format: uuid
     Limit:
       name: limit
       in: query
@@ -986,6 +1189,14 @@ components:
       schema:
         type: string
         example: side
+    SearchGroupTitle:
+      name: title
+      in: query
+      required: false
+      description: Case-insensitive partial match on the project group title.
+      schema:
+        type: string
+        example: sidebar
     TodoStatusFilter:
       name: status
       in: query
@@ -1266,20 +1477,34 @@ components:
           type: string
           format: date-time
 
+    ProjectGroupSummary:
+      type: object
+      required: [id, title]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+
     Project:
       allOf:
         - $ref: '#/components/schemas/ProjectBase'
         - type: object
-          required: [has_github_connection]
+          required: [has_github_connection, group]
           properties:
             has_github_connection:
               type: boolean
+            group:
+              oneOf:
+                - $ref: '#/components/schemas/ProjectGroupSummary'
+                - type: 'null'
 
     ProjectDetail:
       allOf:
         - $ref: '#/components/schemas/ProjectBase'
         - type: object
-          required: [github_connection, latest_summary]
+          required: [github_connection, latest_summary, group]
           properties:
             github_connection:
               oneOf:
@@ -1289,6 +1514,113 @@ components:
               oneOf:
                 - $ref: '#/components/schemas/Summary'
                 - type: 'null'
+            group:
+              oneOf:
+                - $ref: '#/components/schemas/ProjectGroupSummary'
+                - type: 'null'
+
+    ProjectGroupBase:
+      type: object
+      required: [id, title, description, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ProjectGroup:
+      allOf:
+        - $ref: '#/components/schemas/ProjectGroupBase'
+        - type: object
+          required: [project_count, total_commit_count]
+          properties:
+            project_count:
+              type: integer
+              minimum: 0
+            total_commit_count:
+              type: integer
+              minimum: 0
+
+    ProjectGroupProject:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          required: [commit_count]
+          properties:
+            commit_count:
+              type: integer
+              minimum: 0
+
+    ProjectGroupDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProjectGroupBase'
+        - type: object
+          required: [projects, total_commit_count]
+          properties:
+            projects:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProjectGroupProject'
+            total_commit_count:
+              type: integer
+              minimum: 0
+
+    ProjectGroupList:
+      type: object
+      required: [groups, total]
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectGroup'
+        total:
+          type: integer
+          minimum: 0
+
+    CreateProjectGroupRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    UpdateProjectGroupRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    ProjectGroupMembership:
+      type: object
+      required: [group_id, project_id, added_at]
+      properties:
+        group_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        added_at:
+          type: string
+          format: date-time
 
     CreateProjectRequest:
       type: object
