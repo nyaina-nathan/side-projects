@@ -12,7 +12,7 @@ function getPool(): Pool {
 
 export function truncateAll(): Promise<unknown> {
   return getPool().query(
-    "TRUNCATE users, projects, sticky_notes, todos, refresh_tokens, summary, commits, github_connections RESTART IDENTITY CASCADE",
+    "TRUNCATE users, projects, project_groups, project_group_projects, sticky_notes, todos, refresh_tokens, summary, commits, github_connections RESTART IDENTITY CASCADE",
   );
 }
 

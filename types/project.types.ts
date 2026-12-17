@@ -1,3 +1,9 @@
+import type { ProjectGroupSummary } from "@/types/project-group.types";
+import type { Commit } from "@/types/github.types";
+import type { StickyNote } from "@/types/sticky-note.types";
+import type { Summary } from "@/types/summary.types";
+import type { Todo, TodoCounts } from "@/types/todo.types";
+
 export type ProjectBase = {
   id: string;
   title: string;
@@ -8,6 +14,7 @@ export type ProjectBase = {
 
 export type Project = ProjectBase & {
   has_github_connection: boolean;
+  group: ProjectGroupSummary | null;
 };
 
 export type ProjectList = {
@@ -42,6 +49,7 @@ export type GithubConnectionSummary = {
 };
 
 export type ProjectDetail = ProjectBase & {
+  group: ProjectGroupSummary | null;
   github_connection: GithubConnectionSummary | null;
   latest_summary: Summary | null;
 };
@@ -52,9 +60,5 @@ export type ProjectPageData = ProjectDetail & {
   todos: Todo[];
   todo_counts: TodoCounts;
 };
-import type { Commit } from "@/types/github.types";
-import type { StickyNote } from "@/types/sticky-note.types";
-import type { Summary } from "@/types/summary.types";
-import type { Todo, TodoCounts } from "@/types/todo.types";
 
 export type { Summary };

@@ -158,8 +158,20 @@ describe("createProject", () => {
 
 describe("listProjects", () => {
   const rows = [
-    { ...projectRow, id: "project-1", github_connections: { id: "conn-1" } },
-    { ...projectRow, id: "project-2", github_connections: null },
+    {
+      ...projectRow,
+      id: "project-1",
+      github_connections: { id: "conn-1" },
+      project_group_projects: {
+        project_groups: { id: "group-1", title: "Group one" },
+      },
+    },
+    {
+      ...projectRow,
+      id: "project-2",
+      github_connections: null,
+      project_group_projects: null,
+    },
   ];
 
   it("returns mapped projects and the total", async () => {
@@ -173,13 +185,25 @@ describe("listProjects", () => {
     expect(result.total).toBe(2);
     expect(result.projects).toHaveLength(2);
     expect(result.projects[0].has_github_connection).toBe(true);
+    expect(result.projects[0].group).toEqual({
+      id: "group-1",
+      title: "Group one",
+    });
     expect(result.projects[1].has_github_connection).toBe(false);
+    expect(result.projects[1].group).toBeNull();
     expect(prismaMock.projects.findMany).toHaveBeenCalledWith({
       where: { user_id: USER_ID },
       skip: 0,
       take: 20,
       orderBy: { created_at: "desc" },
-      include: { github_connections: { select: { id: true } } },
+      include: {
+        github_connections: { select: { id: true } },
+        project_group_projects: {
+          select: {
+            project_groups: { select: { id: true, title: true } },
+          },
+        },
+      },
     });
     expect(prismaMock.projects.count).toHaveBeenCalledWith({
       where: { user_id: USER_ID },
@@ -297,6 +321,22 @@ describe("getProject", () => {
 
     expect(result.github_connection).toBeNull();
     expect(result.latest_summary).toBeNull();
+    expect(result.group).toBeNull();
+  });
+
+  it("returns the group summary when the project belongs to a group", async () => {
+    prismaMock.projects.findUnique.mockResolvedValue({
+      ...projectRow,
+      github_connections: null,
+      summary: [],
+      project_group_projects: {
+        project_groups: { id: "group-1", title: "Group one" },
+      },
+    });
+
+    const result = await getProject(USER_ID, "project-1");
+
+    expect(result.group).toEqual({ id: "group-1", title: "Group one" });
   });
 });
 

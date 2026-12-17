@@ -100,7 +100,14 @@ export async function listProjects(
       skip: input.offset,
       take: input.limit,
       orderBy: { created_at: "desc" },
-      include: { github_connections: { select: { id: true } } },
+      include: {
+        github_connections: { select: { id: true } },
+        project_group_projects: {
+          select: {
+            project_groups: { select: { id: true, title: true } },
+          },
+        },
+      },
     }),
     prisma.projects.count({ where }),
   ]);
@@ -110,6 +117,7 @@ export async function listProjects(
       (project): Project => ({
         ...toProjectBase(project),
         has_github_connection: project.github_connections !== null,
+        group: project.project_group_projects?.project_groups ?? null,
       }),
     ),
     total,
@@ -125,6 +133,11 @@ export async function getProject(
     include: {
       github_connections: true,
       summary: { orderBy: { created_at: "desc" }, take: 1 },
+      project_group_projects: {
+        select: {
+          project_groups: { select: { id: true, title: true } },
+        },
+      },
     },
   });
 
@@ -141,6 +154,7 @@ export async function getProject(
 
   return {
     ...toProjectBase(project),
+    group: project.project_group_projects?.project_groups ?? null,
     github_connection: connection
       ? {
           connected: true,
@@ -168,26 +182,33 @@ export async function getProjectPage(
 ): Promise<ProjectPageData> {
   const project = await findOwnedProject(userId, projectId);
 
-  const [connection, summaries, commits, stickyNotes, todos] = await Promise.all([
-    prisma.github_connections.findUnique({ where: { project_id: projectId } }),
-    prisma.summary.findMany({
-      where: { project_id: projectId },
-      orderBy: { created_at: "desc" },
-      take: 1,
-    }),
-    prisma.commits.findMany({
-      where: { project_id: projectId },
-      orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
-    }),
-    prisma.sticky_notes.findMany({
-      where: { project_id: projectId },
-      orderBy: { created_at: "desc" },
-    }),
-    prisma.todos.findMany({
-      where: { project_id: projectId },
-      orderBy: { created_at: "desc" },
-    }),
-  ]);
+  const [connection, summaries, commits, stickyNotes, todos, groupMembership] =
+    await Promise.all([
+      prisma.github_connections.findUnique({ where: { project_id: projectId } }),
+      prisma.summary.findMany({
+        where: { project_id: projectId },
+        orderBy: { created_at: "desc" },
+        take: 1,
+      }),
+      prisma.commits.findMany({
+        where: { project_id: projectId },
+        orderBy: [{ authored_at: "desc" }, { sha: "desc" }],
+      }),
+      prisma.sticky_notes.findMany({
+        where: { project_id: projectId },
+        orderBy: { created_at: "desc" },
+      }),
+      prisma.todos.findMany({
+        where: { project_id: projectId },
+        orderBy: { created_at: "desc" },
+      }),
+      prisma.project_group_projects.findUnique({
+        where: { project_id: projectId },
+        select: {
+          project_groups: { select: { id: true, title: true } },
+        },
+      }),
+    ]);
 
   const latestSummary = summaries[0];
   const todoCounts: TodoCounts = { all: 0, todo: 0, in_progress: 0, done: 0 };
@@ -201,6 +222,7 @@ export async function getProjectPage(
 
   return {
     ...toProjectBase(project),
+    group: groupMembership?.project_groups ?? null,
     github_connection: connection
       ? {
           connected: true,
