@@ -460,6 +460,79 @@ export async function syncGithubConnection(
   );
 }
 
+const CRON_SYNC_CONCURRENCY = 5;
+
+export type CronSyncResult = {
+  total: number;
+  synced: number;
+  failed: number;
+};
+
+export async function syncAllGithubConnections(): Promise<CronSyncResult> {
+  const connections = await prisma.github_connections.findMany({
+    where: { status: "active" },
+    select: {
+      id: true,
+      project_id: true,
+      repo_owner: true,
+      repo_name: true,
+      status: true,
+      last_synced_sha: true,
+      last_synced_at: true,
+      users_github_connections_id_userTousers: {
+        select: { github_installation_id: true },
+      },
+    },
+  });
+
+  const result: CronSyncResult = {
+    total: connections.length,
+    synced: 0,
+    failed: 0,
+  };
+  let nextIndex = 0;
+
+  async function worker(): Promise<void> {
+    while (nextIndex < connections.length) {
+      const connection = connections[nextIndex++];
+      const installationId =
+        connection.users_github_connections_id_userTousers.github_installation_id;
+
+      if (!installationId) {
+        result.failed += 1;
+        console.error(
+          `GitHub sync skipped for project ${connection.project_id}: no GitHub installation`,
+        );
+        continue;
+      }
+
+      try {
+        await fetchAndPersistCommits(
+          connection.project_id,
+          connection,
+          installationId,
+        );
+        result.synced += 1;
+      } catch (error) {
+        result.failed += 1;
+        console.error(
+          `GitHub sync failed for project ${connection.project_id}:`,
+          error,
+        );
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from(
+      { length: Math.min(CRON_SYNC_CONCURRENCY, connections.length) },
+      () => worker(),
+    ),
+  );
+
+  return result;
+}
+
 export async function listGithubCommits(
   userId: string,
   projectId: string,

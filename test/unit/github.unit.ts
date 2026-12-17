@@ -7,6 +7,7 @@ const prismaMock = vi.hoisted(() => ({
   },
   github_connections: {
     findUnique: vi.fn(),
+    findMany: vi.fn(),
     deleteMany: vi.fn(),
     update: vi.fn(),
     upsert: vi.fn(),
@@ -43,6 +44,7 @@ import {
   getGithubConnection,
   listGithubCommits,
   listGithubRepos,
+  syncAllGithubConnections,
   syncGithubConnection,
 } from "@/services/github.services";
 import {
@@ -754,6 +756,109 @@ describe("syncGithubConnection", () => {
     ).rejects.toMatchObject({ status: 500 });
 
     expect(prismaMock.github_connections.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("syncAllGithubConnections", () => {
+  const commits = [
+    {
+      sha: "a".repeat(40),
+      message: "newer",
+      author: {
+        name: "Ada",
+        email: "ada@example.com",
+        date: "2026-01-02T00:00:00.000Z",
+      },
+      author_username: "adadev",
+      html_url: "https://github.com/adadev/myproject/commit/aaaa",
+    },
+  ];
+
+  function cronConnection(
+    projectId: string,
+    installationId: string | null,
+  ) {
+    return {
+      ...connectionRow,
+      id: `conn-${projectId}`,
+      project_id: projectId,
+      users_github_connections_id_userTousers: {
+        github_installation_id: installationId,
+      },
+    };
+  }
+
+  it("syncs every active connection across users", async () => {
+    prismaMock.github_connections.findMany.mockResolvedValue([
+      cronConnection("project-1", "123456"),
+      cronConnection("project-2", "654321"),
+    ]);
+    githubMock.fetchCommits.mockResolvedValue({ commits });
+
+    await expect(syncAllGithubConnections()).resolves.toEqual({
+      total: 2,
+      synced: 2,
+      failed: 0,
+    });
+
+    expect(prismaMock.github_connections.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { status: "active" } }),
+    );
+    expect(githubMock.fetchCommits).toHaveBeenCalledWith(
+      123456,
+      "adadev",
+      "myproject",
+    );
+    expect(githubMock.fetchCommits).toHaveBeenCalledWith(
+      654321,
+      "adadev",
+      "myproject",
+    );
+  });
+
+  it("marks an auth failure as errored and keeps syncing other connections", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    prismaMock.github_connections.findMany.mockResolvedValue([
+      cronConnection("project-1", "123456"),
+      cronConnection("project-2", "654321"),
+    ]);
+    githubMock.fetchCommits.mockImplementation((installationId) =>
+      installationId === 123456
+        ? Promise.reject(new Error("401 Bad credentials"))
+        : Promise.resolve({ commits }),
+    );
+
+    await expect(syncAllGithubConnections()).resolves.toEqual({
+      total: 2,
+      synced: 1,
+      failed: 1,
+    });
+
+    expect(prismaMock.github_connections.update).toHaveBeenCalledWith({
+      where: { id: "conn-project-1" },
+      data: { status: "error" },
+    });
+    expect(githubMock.fetchCommits).toHaveBeenCalledTimes(2);
+    expect(consoleError).toHaveBeenCalled();
+  });
+
+  it("counts connections without an installation as failed without calling GitHub", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    prismaMock.github_connections.findMany.mockResolvedValue([
+      cronConnection("project-1", null),
+    ]);
+
+    await expect(syncAllGithubConnections()).resolves.toEqual({
+      total: 1,
+      synced: 0,
+      failed: 1,
+    });
+    expect(githubMock.fetchCommits).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalled();
   });
 });
 
