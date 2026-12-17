@@ -11,6 +11,8 @@
 export type * from './models/commits'
 export type * from './models/github_connections'
 export type * from './models/projects'
+export type * from './models/project_groups'
+export type * from './models/project_group_projects'
 export type * from './models/refresh_tokens'
 export type * from './models/sticky_notes'
 export type * from './models/todos'

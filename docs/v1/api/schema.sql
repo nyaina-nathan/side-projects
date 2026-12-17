@@ -54,6 +54,38 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_projects_user_id_lower_title
     ON projects (user_id, lower(title));
 
 -- ============================================================
+-- project_groups (groups of projects belonging to one user)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS project_groups (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title           VARCHAR(255) NOT NULL,
+    description     TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_groups_user_id ON project_groups(user_id);
+
+-- case-insensitive unique group title per user
+CREATE UNIQUE INDEX IF NOT EXISTS idx_project_groups_user_id_lower_title
+    ON project_groups (user_id, lower(title));
+
+-- ============================================================
+-- project_group_projects (a project belongs to at most one group)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS project_group_projects (
+    group_id        UUID NOT NULL REFERENCES project_groups(id) ON DELETE CASCADE,
+    project_id      UUID NOT NULL UNIQUE REFERENCES projects(id) ON DELETE CASCADE,
+    added_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    PRIMARY KEY (group_id, project_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_group_projects_group_id
+    ON project_group_projects(group_id);
+
+-- ============================================================
 -- summary (history log - one row per regeneration)
 -- ============================================================
 CREATE TABLE IF NOT EXISTS summary (
@@ -156,6 +188,11 @@ CREATE TRIGGER trg_users_updated_at
 DROP TRIGGER IF EXISTS trg_projects_updated_at ON projects;
 CREATE TRIGGER trg_projects_updated_at
     BEFORE UPDATE ON projects
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_project_groups_updated_at ON project_groups;
+CREATE TRIGGER trg_project_groups_updated_at
+    BEFORE UPDATE ON project_groups
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 DROP TRIGGER IF EXISTS trg_sticky_notes_updated_at ON sticky_notes;

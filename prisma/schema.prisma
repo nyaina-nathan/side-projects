@@ -43,20 +43,46 @@ model github_connections {
 
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model projects {
-  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id            String              @db.Uuid
-  title              String              @db.VarChar(255)
-  description        String?
-  created_at         DateTime            @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime            @default(now()) @db.Timestamptz(6)
-  commits            commits[]
-  github_connections github_connections?
-  users              users               @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  sticky_notes       sticky_notes[]
-  summary            summary[]
-  todos              todos[]
+  id                    String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id               String                   @db.Uuid
+  title                 String                   @db.VarChar(255)
+  description           String?
+  created_at            DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime                 @default(now()) @db.Timestamptz(6)
+  commits               commits[]
+  github_connections    github_connections?
+  users                 users                    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sticky_notes          sticky_notes[]
+  summary               summary[]
+  todos                 todos[]
+  project_group_projects project_group_projects?
 
   @@index([user_id], map: "idx_projects_user_id")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model project_groups {
+  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                String                   @db.Uuid
+  title                  String                   @db.VarChar(255)
+  description            String?
+  created_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  users                  users                    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  project_group_projects project_group_projects[]
+
+  @@index([user_id], map: "idx_project_groups_user_id")
+}
+
+model project_group_projects {
+  group_id      String         @db.Uuid
+  project_id    String         @unique @db.Uuid
+  added_at      DateTime       @default(now()) @db.Timestamptz(6)
+  project_groups project_groups @relation(fields: [group_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  projects      projects       @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([group_id, project_id])
+  @@index([group_id], map: "idx_project_group_projects_group_id")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -122,5 +148,6 @@ model users {
   profile_picture_url                                  String?
   github_connections_github_connections_id_userTousers github_connections[] @relation("github_connections_id_userTousers")
   projects                                             projects[]
+  project_groups                                       project_groups[]
   refresh_tokens                                       refresh_tokens[]
 }

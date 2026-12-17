@@ -54,6 +54,8 @@ export const ModelName = {
   commits: 'commits',
   github_connections: 'github_connections',
   projects: 'projects',
+  project_groups: 'project_groups',
+  project_group_projects: 'project_group_projects',
   refresh_tokens: 'refresh_tokens',
   sticky_notes: 'sticky_notes',
   todos: 'todos',
@@ -118,6 +120,27 @@ export const ProjectsScalarFieldEnum = {
 } as const
 
 export type ProjectsScalarFieldEnum = (typeof ProjectsScalarFieldEnum)[keyof typeof ProjectsScalarFieldEnum]
+
+
+export const Project_groupsScalarFieldEnum = {
+  id: 'id',
+  user_id: 'user_id',
+  title: 'title',
+  description: 'description',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type Project_groupsScalarFieldEnum = (typeof Project_groupsScalarFieldEnum)[keyof typeof Project_groupsScalarFieldEnum]
+
+
+export const Project_group_projectsScalarFieldEnum = {
+  group_id: 'group_id',
+  project_id: 'project_id',
+  added_at: 'added_at'
+} as const
+
+export type Project_group_projectsScalarFieldEnum = (typeof Project_group_projectsScalarFieldEnum)[keyof typeof Project_group_projectsScalarFieldEnum]
 
 
 export const Refresh_tokensScalarFieldEnum = {

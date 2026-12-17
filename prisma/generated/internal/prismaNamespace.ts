@@ -400,6 +400,8 @@ export const ModelName = {
   commits: 'commits',
   github_connections: 'github_connections',
   projects: 'projects',
+  project_groups: 'project_groups',
+  project_group_projects: 'project_group_projects',
   refresh_tokens: 'refresh_tokens',
   sticky_notes: 'sticky_notes',
   todos: 'todos',
@@ -420,7 +422,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "commits" | "github_connections" | "projects" | "refresh_tokens" | "sticky_notes" | "todos" | "summary" | "users"
+    modelProps: "commits" | "github_connections" | "projects" | "project_groups" | "project_group_projects" | "refresh_tokens" | "sticky_notes" | "todos" | "summary" | "users"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -643,6 +645,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.projectsCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ProjectsCountAggregateOutputType> | number
+        }
+      }
+    }
+    project_groups: {
+      payload: Prisma.$project_groupsPayload<ExtArgs>
+      fields: Prisma.project_groupsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.project_groupsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.project_groupsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>
+        }
+        findFirst: {
+          args: Prisma.project_groupsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.project_groupsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>
+        }
+        findMany: {
+          args: Prisma.project_groupsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>[]
+        }
+        create: {
+          args: Prisma.project_groupsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>
+        }
+        createMany: {
+          args: Prisma.project_groupsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.project_groupsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>[]
+        }
+        delete: {
+          args: Prisma.project_groupsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>
+        }
+        update: {
+          args: Prisma.project_groupsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>
+        }
+        deleteMany: {
+          args: Prisma.project_groupsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.project_groupsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.project_groupsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>[]
+        }
+        upsert: {
+          args: Prisma.project_groupsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_groupsPayload>
+        }
+        aggregate: {
+          args: Prisma.Project_groupsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProject_groups>
+        }
+        groupBy: {
+          args: Prisma.project_groupsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Project_groupsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.project_groupsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Project_groupsCountAggregateOutputType> | number
+        }
+      }
+    }
+    project_group_projects: {
+      payload: Prisma.$project_group_projectsPayload<ExtArgs>
+      fields: Prisma.project_group_projectsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.project_group_projectsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.project_group_projectsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>
+        }
+        findFirst: {
+          args: Prisma.project_group_projectsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.project_group_projectsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>
+        }
+        findMany: {
+          args: Prisma.project_group_projectsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>[]
+        }
+        create: {
+          args: Prisma.project_group_projectsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>
+        }
+        createMany: {
+          args: Prisma.project_group_projectsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.project_group_projectsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>[]
+        }
+        delete: {
+          args: Prisma.project_group_projectsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>
+        }
+        update: {
+          args: Prisma.project_group_projectsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>
+        }
+        deleteMany: {
+          args: Prisma.project_group_projectsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.project_group_projectsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.project_group_projectsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>[]
+        }
+        upsert: {
+          args: Prisma.project_group_projectsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_group_projectsPayload>
+        }
+        aggregate: {
+          args: Prisma.Project_group_projectsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProject_group_projects>
+        }
+        groupBy: {
+          args: Prisma.project_group_projectsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Project_group_projectsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.project_group_projectsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Project_group_projectsCountAggregateOutputType> | number
         }
       }
     }
@@ -1098,6 +1248,27 @@ export const ProjectsScalarFieldEnum = {
 export type ProjectsScalarFieldEnum = (typeof ProjectsScalarFieldEnum)[keyof typeof ProjectsScalarFieldEnum]
 
 
+export const Project_groupsScalarFieldEnum = {
+  id: 'id',
+  user_id: 'user_id',
+  title: 'title',
+  description: 'description',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type Project_groupsScalarFieldEnum = (typeof Project_groupsScalarFieldEnum)[keyof typeof Project_groupsScalarFieldEnum]
+
+
+export const Project_group_projectsScalarFieldEnum = {
+  group_id: 'group_id',
+  project_id: 'project_id',
+  added_at: 'added_at'
+} as const
+
+export type Project_group_projectsScalarFieldEnum = (typeof Project_group_projectsScalarFieldEnum)[keyof typeof Project_group_projectsScalarFieldEnum]
+
+
 export const Refresh_tokensScalarFieldEnum = {
   id: 'id',
   id_user: 'id_user',
@@ -1387,6 +1558,8 @@ export type GlobalOmitConfig = {
   commits?: Prisma.commitsOmit
   github_connections?: Prisma.github_connectionsOmit
   projects?: Prisma.projectsOmit
+  project_groups?: Prisma.project_groupsOmit
+  project_group_projects?: Prisma.project_group_projectsOmit
   refresh_tokens?: Prisma.refresh_tokensOmit
   sticky_notes?: Prisma.sticky_notesOmit
   todos?: Prisma.todosOmit

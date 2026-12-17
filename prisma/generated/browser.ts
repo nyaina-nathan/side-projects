@@ -33,6 +33,16 @@ export type github_connections = Prisma.github_connectionsModel
  */
 export type projects = Prisma.projectsModel
 /**
+ * Model project_groups
+ * This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+ */
+export type project_groups = Prisma.project_groupsModel
+/**
+ * Model project_group_projects
+ * 
+ */
+export type project_group_projects = Prisma.project_group_projectsModel
+/**
  * Model refresh_tokens
  * This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
  */
