@@ -21,6 +21,7 @@ import {
   GET as getProject,
 } from "@/app/api/projects/[project_id]/route";
 import { prisma } from "@/lib/prisma";
+import { getProjectGroupPage } from "@/services/project-group.services";
 import { truncateAll } from "./db";
 import {
   getRequest,
@@ -284,6 +285,65 @@ describe("GET /api/project-groups/{id}", () => {
     );
 
     expect(response.status).toBe(403);
+  });
+});
+
+describe("getProjectGroupPage", () => {
+  it("returns each member project's todos and counts", async () => {
+    const user = await registerUser();
+    const { group } = await createGroupFor(user);
+    const api = await createProjectFor(user, "study-buddy-api");
+    const web = await createProjectFor(user, "study-buddy-web");
+
+    for (const project of [api.project, web.project]) {
+      await addProject(
+        jsonRequest(`/api/project-groups/${group.id}/projects/${project.id}`, {
+          cookie: user.accessCookie,
+        }),
+        membershipParams(group.id, project.id),
+      );
+    }
+
+    await prisma.todos.create({
+      data: {
+        project_id: api.project.id,
+        title: "Build API",
+        status: "in_progress",
+      },
+    });
+    await prisma.todos.create({
+      data: {
+        project_id: web.project.id,
+        title: "Build UI",
+        status: "todo",
+        created_at: new Date("2026-01-02T00:00:00.000Z"),
+      },
+    });
+    await prisma.todos.create({
+      data: {
+        project_id: web.project.id,
+        title: "Ship UI",
+        status: "done",
+        created_at: new Date("2026-01-03T00:00:00.000Z"),
+      },
+    });
+
+    const result = await getProjectGroupPage(user.id, group.id);
+    const byTitle = new Map(
+      result.projects.map((project) => [project.title, project]),
+    );
+
+    expect(byTitle.get("study-buddy-api")).toMatchObject({
+      todos: [{ title: "Build API", status: "in_progress", deadline: null }],
+      todo_counts: { all: 1, todo: 0, in_progress: 1, done: 0 },
+    });
+    expect(byTitle.get("study-buddy-web")).toMatchObject({
+      todo_counts: { all: 2, todo: 1, in_progress: 0, done: 1 },
+    });
+    expect(byTitle.get("study-buddy-web")?.todos.map((todo) => todo.title)).toEqual([
+      "Ship UI",
+      "Build UI",
+    ]);
   });
 });
 

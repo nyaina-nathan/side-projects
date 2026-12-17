@@ -2,13 +2,14 @@ import Link from "next/link";
 import { AddProjectToGroup } from "@/components/groups/AddProjectToGroup";
 import { GroupActions } from "@/components/groups/GroupActions";
 import { GroupMemberCard } from "@/components/groups/GroupMemberCard";
-import type { ProjectGroupDetail } from "@/types/project-group.types";
+import { Todos } from "@/components/projects/Todos";
+import type { ProjectGroupPageData } from "@/types/project-group.types";
 
 export function GroupDetail({
   group,
   availableProjects,
 }: {
-  group: ProjectGroupDetail;
+  group: ProjectGroupPageData;
   availableProjects: { id: string; title: string }[];
 }) {
   const projectLabel = group.projects.length === 1 ? "project" : "projects";
@@ -72,6 +73,42 @@ export function GroupDetail({
           </div>
         )}
       </section>
+
+      {group.projects.length > 0 ? (
+        <section className="mb-12">
+          <div className="mb-5 flex items-center justify-between border-b border-neutral-300 pb-2">
+            <h2 className="text-sm font-semibold uppercase tracking-[1px] text-neutral-900">
+              Todos
+            </h2>
+          </div>
+
+          <div className="flex flex-col gap-8">
+            {group.projects.map((project) => (
+              <div
+                key={project.id}
+                className="rounded-md border border-neutral-300 bg-white p-4 sm:p-5"
+              >
+                <div className="mb-4 border-b border-neutral-200 pb-3">
+                  <h3 className="text-sm font-bold text-neutral-900">
+                    <Link
+                      href={`/projects/${project.id}`}
+                      className="hover:underline"
+                    >
+                      {project.title}
+                    </Link>
+                  </h3>
+                </div>
+
+                <Todos
+                  projectId={project.id}
+                  initialTodos={project.todos}
+                  initialCounts={project.todo_counts}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section>
         <div className="mb-5 flex items-center justify-between border-b border-neutral-300 pb-2">

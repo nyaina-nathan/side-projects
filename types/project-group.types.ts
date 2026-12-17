@@ -1,4 +1,5 @@
 import type { Project } from "@/types/project.types";
+import type { Todo, TodoCounts } from "@/types/todo.types";
 
 export type ProjectGroupSummary = {
   id: string;
@@ -25,6 +26,15 @@ export type ProjectGroupProject = Project & {
 export type ProjectGroupDetail = ProjectGroupBase & {
   projects: ProjectGroupProject[];
   total_commit_count: number;
+};
+
+export type ProjectGroupPageProject = ProjectGroupProject & {
+  todos: Todo[];
+  todo_counts: TodoCounts;
+};
+
+export type ProjectGroupPageData = Omit<ProjectGroupDetail, "projects"> & {
+  projects: ProjectGroupPageProject[];
 };
 
 export type ProjectGroupList = {

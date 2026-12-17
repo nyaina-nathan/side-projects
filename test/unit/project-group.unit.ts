@@ -23,6 +23,9 @@ const prismaMock = vi.hoisted(() => ({
   commits: {
     groupBy: vi.fn(),
   },
+  todos: {
+    findMany: vi.fn(),
+  },
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
@@ -33,6 +36,7 @@ import {
   deleteProjectGroup,
   findOwnedProjectGroup,
   getProjectGroup,
+  getProjectGroupPage,
   listProjectGroups,
   removeProjectFromGroup,
   updateProjectGroup,
@@ -326,6 +330,102 @@ describe("getProjectGroup", () => {
     expect(result.projects).toEqual([]);
     expect(result.total_commit_count).toBe(0);
     expect(prismaMock.commits.groupBy).not.toHaveBeenCalled();
+  });
+});
+
+describe("getProjectGroupPage", () => {
+  it("attaches todos and counts to each member project", async () => {
+    prismaMock.project_groups.findUnique.mockResolvedValue({
+      ...groupRow,
+      project_group_projects: [
+        {
+          project_id: "project-1",
+          projects: {
+            ...projectRow,
+            github_connections: null,
+          },
+        },
+        {
+          project_id: "project-2",
+          projects: {
+            ...projectRow,
+            id: "project-2",
+            title: "study-buddy-web",
+            description: null,
+            github_connections: null,
+          },
+        },
+      ],
+    });
+    prismaMock.commits.groupBy.mockResolvedValue([]);
+    prismaMock.todos.findMany.mockResolvedValue([
+      {
+        id: "todo-1",
+        project_id: "project-1",
+        title: "Build API",
+        description: "Create endpoints",
+        status: "in_progress",
+        deadline: new Date("2026-02-01T00:00:00.000Z"),
+        created_at: new Date("2026-01-03T00:00:00.000Z"),
+        updated_at: new Date("2026-01-04T00:00:00.000Z"),
+      },
+      {
+        id: "todo-2",
+        project_id: "project-2",
+        title: "Build UI",
+        description: null,
+        status: "done",
+        deadline: null,
+        created_at: new Date("2026-01-02T00:00:00.000Z"),
+        updated_at: new Date("2026-01-03T00:00:00.000Z"),
+      },
+    ]);
+
+    const result = await getProjectGroupPage(USER_ID, "group-1");
+
+    expect(prismaMock.todos.findMany).toHaveBeenCalledWith({
+      where: { project_id: { in: ["project-1", "project-2"] } },
+      orderBy: { created_at: "desc" },
+    });
+    expect(result.projects[0]).toMatchObject({
+      id: "project-1",
+      todos: [
+        {
+          id: "todo-1",
+          title: "Build API",
+          description: "Create endpoints",
+          status: "in_progress",
+          deadline: "2026-02-01",
+          created_at: "2026-01-03T00:00:00.000Z",
+          updated_at: "2026-01-04T00:00:00.000Z",
+        },
+      ],
+      todo_counts: { all: 1, todo: 0, in_progress: 1, done: 0 },
+    });
+    expect(result.projects[1]).toMatchObject({
+      id: "project-2",
+      todos: [
+        {
+          id: "todo-2",
+          title: "Build UI",
+          status: "done",
+          deadline: null,
+        },
+      ],
+      todo_counts: { all: 1, todo: 0, in_progress: 0, done: 1 },
+    });
+  });
+
+  it("skips the todo query when the group has no projects", async () => {
+    prismaMock.project_groups.findUnique.mockResolvedValue({
+      ...groupRow,
+      project_group_projects: [],
+    });
+
+    const result = await getProjectGroupPage(USER_ID, "group-1");
+
+    expect(result.projects).toEqual([]);
+    expect(prismaMock.todos.findMany).not.toHaveBeenCalled();
   });
 });
 

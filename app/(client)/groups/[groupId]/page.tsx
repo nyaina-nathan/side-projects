@@ -2,7 +2,10 @@ import { notFound } from "next/navigation";
 import { GroupDetail } from "@/components/groups/GroupDetail";
 import { AppError } from "@/lib/errors";
 import { requireCurrentUserProfile } from "@/lib/current-user";
-import { getProjectGroup } from "@/services/project-group.services";
+import {
+  getProjectGroup,
+  getProjectGroupPage,
+} from "@/services/project-group.services";
 import { listProjects } from "@/services/project.services";
 
 type GroupPageProps = {
@@ -36,7 +39,7 @@ export default async function GroupPage({ params }: GroupPageProps) {
   let group;
 
   try {
-    group = await getProjectGroup(profile.id, groupId);
+    group = await getProjectGroupPage(profile.id, groupId);
   } catch (error) {
     if (
       error instanceof AppError &&
