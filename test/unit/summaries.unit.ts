@@ -9,7 +9,6 @@ const prismaMock = vi.hoisted(() => ({
     findFirst: vi.fn(),
     count: vi.fn(),
   },
-  $transaction: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
@@ -77,7 +76,8 @@ describe("listSummaries", () => {
 
   it("returns the mapped summaries, newest first, with the total", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
-    prismaMock.$transaction.mockResolvedValue([[summaryRow], 6]);
+    prismaMock.summary.findMany.mockResolvedValue([summaryRow]);
+    prismaMock.summary.count.mockResolvedValue(6);
 
     const result = await listSummaries(USER_ID, PROJECT_ID, {
       limit: 10,
@@ -98,7 +98,8 @@ describe("listSummaries", () => {
 
   it("applies limit and offset pagination", async () => {
     prismaMock.projects.findUnique.mockResolvedValue(projectRow);
-    prismaMock.$transaction.mockResolvedValue([[], 0]);
+    prismaMock.summary.findMany.mockResolvedValue([]);
+    prismaMock.summary.count.mockResolvedValue(0);
 
     await listSummaries(USER_ID, PROJECT_ID, { limit: 5, offset: 20 });
 

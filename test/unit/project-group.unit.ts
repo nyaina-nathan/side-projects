@@ -23,7 +23,6 @@ const prismaMock = vi.hoisted(() => ({
   commits: {
     groupBy: vi.fn(),
   },
-  $transaction: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
@@ -193,7 +192,8 @@ describe("listProjectGroups", () => {
   ];
 
   it("returns groups with project and commit counts", async () => {
-    prismaMock.$transaction.mockResolvedValue([rows, 2]);
+    prismaMock.project_groups.findMany.mockResolvedValue(rows);
+    prismaMock.project_groups.count.mockResolvedValue(2);
     prismaMock.commits.groupBy.mockResolvedValue([
       { project_id: "project-1", _count: { _all: 3 } },
       { project_id: "project-2", _count: { _all: 4 } },
@@ -227,10 +227,10 @@ describe("listProjectGroups", () => {
   });
 
   it("skips the commit lookup when there are no member projects", async () => {
-    prismaMock.$transaction.mockResolvedValue([
-      [{ ...groupRow, project_group_projects: [] }],
-      1,
+    prismaMock.project_groups.findMany.mockResolvedValue([
+      { ...groupRow, project_group_projects: [] },
     ]);
+    prismaMock.project_groups.count.mockResolvedValue(1);
 
     await listProjectGroups(USER_ID, { limit: 20, offset: 0 });
 
@@ -238,7 +238,8 @@ describe("listProjectGroups", () => {
   });
 
   it("applies the title filter when provided", async () => {
-    prismaMock.$transaction.mockResolvedValue([[], 0]);
+    prismaMock.project_groups.findMany.mockResolvedValue([]);
+    prismaMock.project_groups.count.mockResolvedValue(0);
 
     await listProjectGroups(USER_ID, { limit: 5, offset: 10, title: "web" });
 

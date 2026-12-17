@@ -12,7 +12,6 @@ const prismaMock = vi.hoisted(() => ({
     update: vi.fn(),
     delete: vi.fn(),
   },
-  $transaction: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
@@ -175,7 +174,8 @@ describe("listProjects", () => {
   ];
 
   it("returns mapped projects and the total", async () => {
-    prismaMock.$transaction.mockResolvedValue([rows, 2]);
+    prismaMock.projects.findMany.mockResolvedValue(rows);
+    prismaMock.projects.count.mockResolvedValue(2);
 
     const result = await listProjects(USER_ID, {
       limit: 20,
@@ -211,7 +211,8 @@ describe("listProjects", () => {
   });
 
   it("applies the title filter when provided", async () => {
-    prismaMock.$transaction.mockResolvedValue([[], 0]);
+    prismaMock.projects.findMany.mockResolvedValue([]);
+    prismaMock.projects.count.mockResolvedValue(0);
 
     await listProjects(USER_ID, { limit: 5, offset: 10, title: "side" });
 
