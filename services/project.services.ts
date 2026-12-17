@@ -94,7 +94,7 @@ export async function listProjects(
     where.title = { contains: input.title, mode: "insensitive" };
   }
 
-  const [projects, total] = await prisma.$transaction([
+  const [projects, total] = await Promise.all([
     prisma.projects.findMany({
       where,
       skip: input.offset,

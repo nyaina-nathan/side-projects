@@ -44,7 +44,7 @@ export async function listSummaries(
 ): Promise<SummaryList> {
   await findOwnedProject(userId, projectId);
 
-  const [summaries, total] = await prisma.$transaction([
+  const [summaries, total] = await Promise.all([
     prisma.summary.findMany({
       where: { project_id: projectId },
       orderBy: { created_at: "desc" },

@@ -480,7 +480,7 @@ export async function listGithubCommits(
   }
 
   const offset = (input.page - 1) * input.perPage;
-  const [commits, total] = await prisma.$transaction([
+  const [commits, total] = await Promise.all([
     prisma.commits.findMany({
       where: { project_id: projectId },
       orderBy: [{ authored_at: "desc" }, { sha: "desc" }],

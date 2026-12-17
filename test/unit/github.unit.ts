@@ -791,9 +791,6 @@ describe("listGithubCommits", () => {
     prismaMock.github_connections.findUnique.mockResolvedValue({ id: "conn-1" });
     prismaMock.commits.findMany.mockResolvedValue([commitRow]);
     prismaMock.commits.count.mockResolvedValue(11);
-    prismaMock.$transaction.mockImplementation((operations) =>
-      Promise.all(operations),
-    );
 
     const result = await listGithubCommits(USER_ID, PROJECT_ID, {
       page: 3,
@@ -833,9 +830,6 @@ describe("listGithubCommits", () => {
     prismaMock.github_connections.findUnique.mockResolvedValue({ id: "conn-1" });
     prismaMock.commits.findMany.mockResolvedValue([commitRow]);
     prismaMock.commits.count.mockResolvedValue(2);
-    prismaMock.$transaction.mockImplementation((operations) =>
-      Promise.all(operations),
-    );
 
     const result = await listGithubCommits(USER_ID, PROJECT_ID, {
       page: 1,
