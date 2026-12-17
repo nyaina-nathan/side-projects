@@ -9,10 +9,17 @@ import type {
   ProjectGroupDetail,
   ProjectGroupList,
   ProjectGroupMembership,
+  ProjectGroupPageData,
   ProjectGroupProject,
   UpdateProjectGroupInput,
 } from "@/types/project-group.types";
 import { findOwnedProject } from "@/services/project.services";
+import {
+  TODO_STATUSES,
+  type Todo,
+  type TodoCounts,
+  type TodoStatus,
+} from "@/types/todo.types";
 
 type ProjectGroupRecord = {
   id: string;
@@ -201,6 +208,72 @@ export async function getProjectGroup(
     ...toProjectGroupBase(group),
     projects,
     total_commit_count: totalCommits,
+  };
+}
+
+export async function getProjectGroupPage(
+  userId: string,
+  groupId: string,
+): Promise<ProjectGroupPageData> {
+  const group = await getProjectGroup(userId, groupId);
+  const projectIds = group.projects.map((project) => project.id);
+
+  if (projectIds.length === 0) {
+    return { ...group, projects: [] };
+  }
+
+  const todos = await prisma.todos.findMany({
+    where: { project_id: { in: projectIds } },
+    orderBy: { created_at: "desc" },
+  });
+
+  const todosByProject = new Map<string, Todo[]>();
+  const countsByProject = new Map<string, TodoCounts>();
+
+  for (const projectId of projectIds) {
+    todosByProject.set(projectId, []);
+    countsByProject.set(projectId, { all: 0, todo: 0, in_progress: 0, done: 0 });
+  }
+
+  for (const todo of todos) {
+    const projectTodos = todosByProject.get(todo.project_id);
+
+    if (projectTodos) {
+      projectTodos.push({
+        id: todo.id,
+        title: todo.title,
+        description: todo.description,
+        status: todo.status as TodoStatus,
+        deadline: todo.deadline
+          ? todo.deadline.toISOString().slice(0, 10)
+          : null,
+        created_at: todo.created_at.toISOString(),
+        updated_at: todo.updated_at.toISOString(),
+      });
+    }
+
+    if ((TODO_STATUSES as readonly string[]).includes(todo.status)) {
+      const counts = countsByProject.get(todo.project_id);
+
+      if (counts) {
+        counts[todo.status as TodoStatus] += 1;
+        counts.all += 1;
+      }
+    }
+  }
+
+  return {
+    ...group,
+    projects: group.projects.map((project) => ({
+      ...project,
+      todos: todosByProject.get(project.id) ?? [],
+      todo_counts: countsByProject.get(project.id) ?? {
+        all: 0,
+        todo: 0,
+        in_progress: 0,
+        done: 0,
+      },
+    })),
   };
 }
 
